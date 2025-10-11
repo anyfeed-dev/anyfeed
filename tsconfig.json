@@ -1,9 +1,4 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./packages/types" },
-    { "path": "./packages/utils" },
-    { "path": "./packages/platform" },
-    { "path": "./packages/engine" }
-  ]
+  "extends": "./tsconfig.base.json",
+  "include": ["packages/**/*.ts", "packages/**/*.tsx"]
 }

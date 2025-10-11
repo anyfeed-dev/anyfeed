@@ -5,22 +5,24 @@
   "type": "module",
   "scripts": {
     "build-all": "bun run --filter @anyfeed/* build",
-    "test-all": "bun run --filter @anyfeed/* test",
-    "check-all": "bun run typecheck && bun test && bun run lint:fix",
+    "check-all": "bun run typecheck && bun test && bun run lint",
     "clean": "bun run --filter @anyfeed/* clean",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
     "lint": "biome check",
     "lint:fix": "biome check --write",
     "format": "biome check --write",
     "prepare": "husky"
   },
-  "workspaces": [
-    "packages/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ]
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.2.2",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.6",
+    "pkgroll": "^2.15.4",
     "typescript": "^5.6.3"
   },
   "lint-staged": {

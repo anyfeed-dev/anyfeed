@@ -11,8 +11,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -b",
-    "clean": "rm -rf dist tsconfig.tsbuildinfo",
+    "build": "pkgroll --clean-dist",
+    "clean": "rm -rf dist",
     "test": "bun test"
   },
   "dependencies": {

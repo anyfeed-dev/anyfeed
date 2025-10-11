@@ -15,8 +15,8 @@ This repository is a Bun-managed TypeScript workspace. Prefer Bun tooling for al
   - `@anyfeed/types`
   - `@anyfeed/utils`
   - `@anyfeed/platform`
-- CLI tooling lives in `packages/engine`; its build script uses `bun build` to bundle the binary.
-- Library packages (`types`, `utils`, `platform`) use `tsc -b` for incremental emits; shared compiler configuration sits in `tsconfig.base.json`.
+- CLI tooling lives in `packages/engine`; it bundles via `pkgroll` or `bun build`.
+- Library packages (`types`, `utils`, `platform`) use `pkgroll` for distribution bundles, while TypeScript configs run in `noEmit` mode purely for type-checking.
 
 ## Bun Usage
 
