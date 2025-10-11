@@ -52,3 +52,4 @@ Run tests with `bun test`.
 - Keep generated artifacts (`dist/`, `*.tsbuildinfo`, etc.) out of version control via `.gitignore`.
 - When adding new packages, run `bun init` inside the package directory and register the project reference in `tsconfig.json`.
 - Consistency matters: align scripts and dependency versions across packages to keep the workspace build clean.
+- Before wrapping up any automated task, run `bun run check-all` to ensure formatting, linting, and builds remain healthy.

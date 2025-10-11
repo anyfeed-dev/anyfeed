@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
-import type { FeedItem, FeedSource } from "@anyfeed/types";
 import { combineFeedResults, type FetchResult } from "@anyfeed/platform";
+import type { FeedItem, FeedSource } from "@anyfeed/types";
 
 export type EngineInput = {
   sources: FeedSource[];
@@ -31,7 +31,8 @@ const deserializeItem = (item: SerializedFeedItem): FeedItem => ({
   publishedAt: new Date(item.publishedAt),
 });
 
-const createFetcher = (items: CliConfig["items"]) =>
+const createFetcher =
+  (items: CliConfig["items"]) =>
   async (source: FeedSource): Promise<FeedItem[]> => {
     const matching = items[source.id] ?? [];
     return matching.map(deserializeItem);

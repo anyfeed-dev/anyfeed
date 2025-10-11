@@ -4,10 +4,7 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [
-    { "path": "../types" },
-    { "path": "../utils" }
-  ],
+  "references": [{ "path": "../types" }, { "path": "../utils" }],
   "include": ["src/**/*.ts"],
   "exclude": ["dist"]
 }
