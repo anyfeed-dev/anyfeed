@@ -35,7 +35,7 @@ describe("@anyfeed/utils", () => {
 
     const sorted = sortByPublishedDate([older, newer]);
 
-    expect(sorted[0].id).toBe("newer");
-    expect(sorted[1].id).toBe("older");
+    expect(sorted[0]?.id).toBe("newer");
+    expect(sorted[1]?.id).toBe("older");
   });
 });
