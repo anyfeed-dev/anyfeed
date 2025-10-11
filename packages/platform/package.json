@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./simple": {
+      "types": "./dist/simple.d.ts",
+      "default": "./dist/simple.js"
     }
   },
   "scripts": {

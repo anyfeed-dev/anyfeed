@@ -1,11 +1,17 @@
-import type { FeedItem } from "@anyfeed/types";
+export type FeedIdentifier = string;
 
-export const normalizeFeedItem = (item: FeedItem): FeedItem => ({
-  ...item,
-  id: item.id.trim(),
-  title: item.title.trim(),
-  summary: item.summary?.trim(),
-});
+export interface FeedSource {
+  id: FeedIdentifier;
+  title: string;
+  description?: string;
+}
 
-export const sortByPublishedDate = (items: FeedItem[]): FeedItem[] =>
-  [...items].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+export interface FeedItem {
+  id: FeedIdentifier;
+  title: string;
+  summary?: string;
+  url: string;
+  publishedAt: Date;
+}
+
+export const identity = <T>(value: T): T => value;

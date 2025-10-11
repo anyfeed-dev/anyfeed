@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build-all": "bun run --filter @anyfeed/* build",
-    "check-all": "bun run typecheck && bun test && bun run lint",
+    "check-all": "bun run typecheck && bun test && bun run lint:fix",
     "clean": "bun run --filter @anyfeed/* clean",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "lint": "biome check",
@@ -16,7 +16,10 @@
   "workspaces": {
     "packages": [
       "packages/*"
-    ]
+    ],
+    "catalog": {
+      "zod": "4.1.12"
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.2",

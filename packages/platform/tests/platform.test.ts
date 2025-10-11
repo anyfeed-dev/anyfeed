@@ -1,32 +1,84 @@
 import { describe, expect, test } from "bun:test";
-import type { FeedItem, FeedSource } from "@anyfeed/types";
-import { combineFeedResults } from "../src";
+import { defineRoute } from "../src";
+import { defineSimpleActions, defineSimpleRoute, extractDataFromHtml, getHtml, getJson } from "../src/simple";
 
-describe("@anyfeed/platform", () => {
-  test("combineFeedResults merges and sorts feed items", () => {
-    const sourceA: FeedSource = { id: "a", title: "Source A" };
-    const sourceB: FeedSource = { id: "b", title: "Source B" };
+describe("simple route helpers", () => {
+  test("getHtml helper returns structured action", () => {
+    const action = getHtml("https://example.com", { render: "dynamic" });
 
-    const itemA: FeedItem = {
-      id: "a-1",
-      title: "From A",
-      url: "https://example.com/a-1",
-      publishedAt: new Date("2024-01-01T00:00:00.000Z"),
-    };
-    const itemB: FeedItem = {
-      id: "b-1",
-      title: "From B",
-      url: "https://example.com/b-1",
-      publishedAt: new Date("2024-01-02T00:00:00.000Z"),
-    };
+    expect(action).toEqual({
+      action: "get-html",
+      params: {
+        url: "https://example.com",
+        render: "dynamic",
+      },
+    });
+  });
 
-    const combined = combineFeedResults([
-      { source: sourceA, items: [itemA] },
-      { source: sourceB, items: [itemB] },
+  test("getJson helper applies default method", () => {
+    const action = getJson("https://api.example.com/data");
+
+    expect(action).toEqual({
+      action: "get-json",
+      params: {
+        url: "https://api.example.com/data",
+        method: "GET",
+      },
+    });
+  });
+
+  test("extractDataFromHtml helper wraps selector and options", () => {
+    const action = extractDataFromHtml(".headline", {
+      attribute: "href",
+    });
+
+    expect(action).toEqual({
+      action: "extract-data-from-html",
+      params: {
+        selector: ".headline",
+        attribute: "href",
+      },
+    });
+  });
+
+  test("defineSimpleActions validates and returns actions array", () => {
+    const actions = defineSimpleActions([
+      getHtml("https://example.com"),
+      getJson("https://api.example.com/data", { method: "POST" }),
     ]);
 
-    expect(combined).toHaveLength(2);
-    expect(combined.at(0)?.id).toBe("b-1");
-    expect(combined.at(1)?.id).toBe("a-1");
+    expect(actions).toHaveLength(2);
+    const [first, second] = actions;
+    if (!first || !second) {
+      throw new Error("Expected two actions");
+    }
+    expect(first.action).toBe("get-html");
+    if (second.action !== "get-json") {
+      throw new Error("Expected a get-json action");
+    }
+    expect(second.params.method).toBe("POST");
+  });
+
+  test("defineSimpleRoute produces simple route definition", () => {
+    const route = defineSimpleRoute({
+      name: "my-first-simple-route",
+      actions: defineSimpleActions([getHtml("https://example.com")]),
+    });
+
+    expect(route).toMatchObject({
+      name: "my-first-simple-route",
+      type: "simple",
+    });
+    expect(route.actions).toHaveLength(1);
+  });
+
+  test("defineRoute passes through validated definition", () => {
+    const route = defineRoute({
+      name: "my-first-simple-route",
+      type: "simple",
+      actions: defineSimpleActions([getHtml("https://example.com")]),
+    });
+
+    expect(route.type).toBe("simple");
   });
 });

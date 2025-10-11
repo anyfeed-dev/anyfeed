@@ -18,8 +18,7 @@
         "anyfeed-engine": "./dist/index.js",
       },
       "dependencies": {
-        "@anyfeed/platform": "workspace:*",
-        "@anyfeed/types": "workspace:*",
+        "@anyfeed/utils": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "latest",
@@ -45,6 +44,9 @@
     "packages/types": {
       "name": "@anyfeed/types",
       "version": "0.1.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
       "devDependencies": {
         "@types/bun": "latest",
       },
@@ -55,9 +57,6 @@
     "packages/utils": {
       "name": "@anyfeed/utils",
       "version": "0.1.0",
-      "dependencies": {
-        "@anyfeed/types": "workspace:*",
-      },
       "devDependencies": {
         "@types/bun": "latest",
       },
@@ -65,6 +64,9 @@
         "typescript": "^5",
       },
     },
+  },
+  "catalog": {
+    "zod": "4.1.12",
   },
   "packages": {
     "@anyfeed/engine": ["@anyfeed/engine@workspace:packages/engine"],
@@ -356,6 +358,8 @@
     "wrap-ansi": ["wrap-ansi@9.0.2", "", { "dependencies": { "ansi-styles": "^6.2.1", "string-width": "^7.0.0", "strip-ansi": "^7.1.0" } }, "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww=="],
 
     "yaml": ["yaml@2.8.1", "", { "bin": { "yaml": "bin.mjs" } }, "sha512-lcYcMxX2PO9XMGvAJkJ3OsNMw+/7FKes7/hgerGUYWIoWu5j/+YQqcZr5JnPZWzOsEBgMbSbiSTn/dv/69Mkpw=="],
+
+    "zod": ["zod@4.1.12", "", {}, "sha512-JInaHOamG8pt5+Ey8kGmdcAcg3OL9reK8ltczgHTAwNhMys/6ThXHityHxVV2p3fkw/c+MAvBHFVYHFZDmjMCQ=="],
 
     "@rollup/plugin-commonjs/picomatch": ["picomatch@4.0.3", "", {}, "sha512-5gTmgEY/sqK6gFXLIsQNH19lWb4ebPDLA4SdLP7dsWkIXHWlG66oPuVvXSGFPppYZz8ZDZq0dYYrbHfBCVUb1Q=="],
 

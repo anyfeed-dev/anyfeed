@@ -6,13 +6,12 @@
     "anyfeed-engine": "./dist/index.js"
   },
   "scripts": {
-    "build": "rm -rf dist && bun build ./src/index.ts --outdir dist --target bun --format esm --external @anyfeed/types --external @anyfeed/platform",
+    "build": "rm -rf dist && bun build ./src/index.ts --outdir dist --target bun --format esm --external @anyfeed/utils",
     "clean": "rm -rf dist",
     "test": "bun test"
   },
   "dependencies": {
-    "@anyfeed/platform": "workspace:*",
-    "@anyfeed/types": "workspace:*"
+    "@anyfeed/utils": "workspace:*"
   },
   "private": true,
   "devDependencies": {

@@ -1,23 +1,87 @@
 import { describe, expect, test } from "bun:test";
-import type { FeedItem, FeedSource } from "../src";
+import {
+  RouteDefinitionSchema,
+  SimpleActionsSchema,
+  SimpleExtractDataFromHtmlActionSchema,
+  SimpleGetHtmlActionSchema,
+  SimpleGetJsonActionSchema,
+  SimpleRouteConfigSchema,
+} from "../src";
 
-describe("@anyfeed/types", () => {
-  test("feed item shape", () => {
-    const source: FeedSource = {
-      id: "source-1",
-      title: "Example Source",
-      description: "Demo source for tests",
-    };
+describe("@anyfeed/types simple schemas", () => {
+  test("accepts valid simple route definition", () => {
+    const parsed = RouteDefinitionSchema.parse({
+      name: "example",
+      type: "simple",
+      actions: [
+        {
+          action: "get-html",
+          params: {
+            url: "https://example.com",
+            render: "dynamic",
+          },
+        },
+      ],
+    });
 
-    const item: FeedItem = {
-      id: "item-1",
-      title: "Hello World",
-      summary: "Test feed item",
-      url: "https://example.com/item-1",
-      publishedAt: new Date("2024-01-01T00:00:00.000Z"),
-    };
+    expect(parsed.name).toBe("example");
+    expect(parsed.actions).toHaveLength(1);
+  });
 
-    expect(item.id).toBe("item-1");
-    expect(source.id).toBe("source-1");
+  test("rejects invalid action union members", () => {
+    expect(() =>
+      SimpleActionsSchema.parse([
+        {
+          action: "extract-data-from-html",
+          params: {
+            selector: "",
+          },
+        },
+      ]),
+    ).toThrow();
+  });
+
+  test("guards helper action schemas individually", () => {
+    expect(() =>
+      SimpleGetHtmlActionSchema.parse({
+        action: "get-html",
+        params: { url: "https://example.com" },
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      SimpleGetJsonActionSchema.parse({
+        action: "get-json",
+        params: {
+          url: "https://example.com/api",
+          method: "POST",
+        },
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      SimpleExtractDataFromHtmlActionSchema.parse({
+        action: "extract-data-from-html",
+        params: {
+          selector: ".title",
+        },
+      }),
+    ).not.toThrow();
+  });
+
+  test("route config omits type field", () => {
+    const config = SimpleRouteConfigSchema.parse({
+      name: "config-only",
+      actions: [
+        {
+          action: "get-html",
+          params: {
+            url: "https://example.com",
+          },
+        },
+      ],
+    });
+
+    expect(config.name).toBe("config-only");
   });
 });

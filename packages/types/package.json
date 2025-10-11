@@ -16,6 +16,9 @@
     "test": "bun test"
   },
   "private": true,
+  "dependencies": {
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },

@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 
-import { combineFeedResults, type FetchResult } from "@anyfeed/platform";
-import type { FeedItem, FeedSource } from "@anyfeed/types";
+import { type FeedItem, type FeedSource, identity } from "@anyfeed/utils";
 
 export type EngineInput = {
   sources: FeedSource[];
@@ -9,14 +8,14 @@ export type EngineInput = {
 };
 
 export const runEngine = async ({ sources, fetch }: EngineInput): Promise<FeedItem[]> => {
-  const results: FetchResult[] = [];
+  const collected: FeedItem[] = [];
 
   for (const source of sources) {
-    const items = await fetch(source);
-    results.push({ source, items });
+    const items = identity(await fetch(source));
+    collected.push(...items);
   }
 
-  return combineFeedResults(results);
+  return collected;
 };
 
 type SerializedFeedItem = Omit<FeedItem, "publishedAt"> & { publishedAt: string };

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { FeedItem, FeedSource } from "@anyfeed/types";
+import type { FeedItem, FeedSource } from "@anyfeed/utils";
 import { runEngine } from "../src";
 
 describe("@anyfeed/engine", () => {
-  test("runEngine requests each source and returns sorted items", async () => {
+  test("runEngine requests each source and concatenates items", async () => {
     const sources: FeedSource[] = [
       { id: "source-a", title: "Source A" },
       { id: "source-b", title: "Source B" },
@@ -38,6 +38,6 @@ describe("@anyfeed/engine", () => {
     const results = await runEngine({ sources, fetch });
 
     expect(fetchCalls).toEqual(["source-a", "source-b"]);
-    expect(results.map(({ id }) => id)).toEqual(["b-1", "a-1"]);
+    expect(results.map(({ id }) => id)).toEqual(["a-1", "b-1"]);
   });
 });
