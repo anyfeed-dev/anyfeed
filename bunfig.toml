@@ -1,0 +1,7 @@
+[install]
+production = false
+
+default = "bun"
+
+[workspace]
+members = ["packages/*"]

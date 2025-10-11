@@ -1,0 +1,18 @@
+{
+  "name": "anyfeed-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build-all": "bun run --filter @anyfeed/* build",
+    "test-all": "bun run --filter @anyfeed/* test",
+    "clean": "bun run --filter @anyfeed/* clean",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

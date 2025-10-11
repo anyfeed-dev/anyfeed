@@ -1,0 +1,25 @@
+# Node & Bun
+node_modules/
+.pnp.cjs
+.pnp.loader.mjs
+.pnp.*.js
+.bun/
+*.tsbuildinfo
+dist/
+coverage/
+*.log
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+~*
+
+# Editor settings
+.vscode/
+.idea/
+.history/
+
+# Bun artifacts
+bun.lockb
+

@@ -1,0 +1,24 @@
+{
+  "name": "@anyfeed/engine",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "anyfeed-engine": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build ./src/index.ts --outdir dist --target bun --format esm --external @anyfeed/types --external @anyfeed/platform",
+    "clean": "rm -rf dist",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@anyfeed/platform": "workspace:*",
+    "@anyfeed/types": "workspace:*"
+  },
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
