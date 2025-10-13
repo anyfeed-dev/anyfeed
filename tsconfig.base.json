@@ -19,7 +19,9 @@
     "paths": {
       "@anyfeed/types": ["packages/types/src"],
       "@anyfeed/utils": ["packages/utils/src"],
-      "@anyfeed/platform": ["packages/platform/src"]
+      "@anyfeed/platform": ["packages/platform/src"],
+      "@anyfeed/engine": ["packages/engine/src"],
+      "@anyfeed/cli": ["packages/cli/src"]
     }
   }
 }
