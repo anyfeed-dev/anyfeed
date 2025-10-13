@@ -1,5 +1,4 @@
 import type {
-  RouteDefinition,
   SimpleAction,
   SimpleExtractDataFromHtmlAction,
   SimpleExtractDataFromHtmlParams,
@@ -8,6 +7,7 @@ import type {
   SimpleGetJsonAction,
   SimpleGetJsonOptions,
   SimpleRouteConfig,
+  SimpleRouteDefinition,
 } from "@anyfeed/types";
 import {
   SimpleActionsSchema,
@@ -20,9 +20,9 @@ import {
   SimpleRouteConfigSchema,
 } from "@anyfeed/types";
 
-export const defineSimpleRoute = (config: SimpleRouteConfig): RouteDefinition => {
+export const defineSimpleRoute = (config: SimpleRouteConfig): SimpleRouteDefinition => {
   const parsed = SimpleRouteConfigSchema.parse(config);
-  return { ...parsed, type: "simple" } satisfies RouteDefinition;
+  return { ...parsed, type: "simple" };
 };
 
 export const defineSimpleActions = <T extends SimpleAction[]>(actions: T): T => {

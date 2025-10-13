@@ -11,12 +11,26 @@
         "typescript": "^5.6.3",
       },
     },
-    "packages/engine": {
-      "name": "@anyfeed/engine",
+    "packages/cli": {
+      "name": "@anyfeed/cli",
       "version": "0.1.0",
       "bin": {
         "anyfeed-engine": "./dist/index.js",
       },
+      "dependencies": {
+        "@anyfeed/engine": "workspace:*",
+        "@anyfeed/utils": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
+    "packages/engine": {
+      "name": "@anyfeed/engine",
+      "version": "0.1.0",
       "dependencies": {
         "@anyfeed/utils": "workspace:*",
       },
@@ -49,6 +63,7 @@
       },
       "devDependencies": {
         "@types/bun": "latest",
+        "type-fest": "^5.1.0",
       },
       "peerDependencies": {
         "typescript": "^5",
@@ -57,6 +72,9 @@
     "packages/utils": {
       "name": "@anyfeed/utils",
       "version": "0.1.0",
+      "dependencies": {
+        "@anyfeed/types": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "latest",
       },
@@ -69,6 +87,8 @@
     "zod": "4.1.12",
   },
   "packages": {
+    "@anyfeed/cli": ["@anyfeed/cli@workspace:packages/cli"],
+
     "@anyfeed/engine": ["@anyfeed/engine@workspace:packages/engine"],
 
     "@anyfeed/platform": ["@anyfeed/platform@workspace:packages/platform"],
@@ -349,7 +369,11 @@
 
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
 
+    "tagged-tag": ["tagged-tag@1.0.0", "", {}, "sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng=="],
+
     "to-regex-range": ["to-regex-range@5.0.1", "", { "dependencies": { "is-number": "^7.0.0" } }, "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ=="],
+
+    "type-fest": ["type-fest@5.1.0", "", { "dependencies": { "tagged-tag": "^1.0.0" } }, "sha512-wQ531tuWvB6oK+pchHIu5lHe5f5wpSCqB8Kf4dWQRbOYc9HTge7JL0G4Qd44bh6QuJCccIzL3bugb8GI0MwHrg=="],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import {
-  RouteDefinitionSchema,
   SimpleActionsSchema,
   SimpleExtractDataFromHtmlActionSchema,
   SimpleGetHtmlActionSchema,
   SimpleGetJsonActionSchema,
   SimpleRouteConfigSchema,
+  SimpleRouteDefinitionSchema,
 } from "../src";
 
 describe("@anyfeed/types simple schemas", () => {
   test("accepts valid simple route definition", () => {
-    const parsed = RouteDefinitionSchema.parse({
+    const parsed = SimpleRouteDefinitionSchema.parse({
       name: "example",
       type: "simple",
       actions: [

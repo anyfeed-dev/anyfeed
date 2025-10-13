@@ -89,6 +89,3 @@ export type SimpleRouteDefinition = z.infer<typeof SimpleRouteDefinitionSchema>;
 
 export const SimpleRouteConfigSchema = SimpleRouteDefinitionSchema.omit({ type: true });
 export type SimpleRouteConfig = z.infer<typeof SimpleRouteConfigSchema>;
-
-export const RouteDefinitionSchema = SimpleRouteDefinitionSchema;
-export type RouteDefinition = z.infer<typeof RouteDefinitionSchema>;

@@ -13,14 +13,16 @@
   "scripts": {
     "build": "pkgroll --clean-dist",
     "clean": "rm -rf dist",
-    "test": "bun test"
+    "test": "bun test",
+    "check": "tsc --noEmit"
   },
   "private": true,
   "dependencies": {
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "type-fest": "^5.1.0"
   },
   "peerDependencies": {
     "typescript": "^5"
