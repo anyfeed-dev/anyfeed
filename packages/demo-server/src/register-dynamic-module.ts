@@ -56,13 +56,18 @@ function parseParamValue(value: string | undefined, paramDef: RouteParamDefiniti
   }
 }
 
-function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: RegisterOptions): void {
+function resolveRoutePath(route: AnyRouteDefinition, options?: RegisterOptions): string {
   const path = options?.path ?? route.suggestRoutePath;
   if (!path) {
     throw new Error(
       `Route ${route.name} must have either a path in RegisterOptions or suggestRoutePath in route definition`,
     );
   }
+  return path;
+}
+
+function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: RegisterOptions): void {
+  const path = resolveRoutePath(route, options);
   const pathParams = extractPathParams(path);
   const routeParams = route.params ?? {};
 
@@ -167,12 +172,29 @@ function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: Regi
 
 type RegisterFunction = (route: AnyRouteDefinition, options?: RegisterOptions) => void;
 
+export type RegisteredRouteInfo = {
+  name: string;
+  path: string;
+  description?: string;
+};
+
 /**
  * Load routes from dynamic modules
  */
-export function loadRoutesFromDynamicModules(app: AnyElysia, callback: (register: RegisterFunction) => void): void {
+export function loadRoutesFromDynamicModules(
+  app: AnyElysia,
+  callback: (register: RegisterFunction) => void,
+): RegisteredRouteInfo[] {
+  const registeredRoutes: RegisteredRouteInfo[] = [];
   const register: RegisterFunction = (route, options) => {
+    const path = resolveRoutePath(route, options);
     registerRoute(app, route, options);
+    registeredRoutes.push({
+      name: route.name,
+      path,
+      description: route.description,
+    });
   };
   callback(register);
+  return registeredRoutes;
 }
