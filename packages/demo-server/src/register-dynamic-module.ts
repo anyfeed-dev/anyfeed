@@ -2,7 +2,7 @@ import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform
 import type { AnyElysia } from "elysia";
 
 export type RegisterOptions = {
-  path: string;
+  path?: string;
 };
 
 type ParseParamResult = { success: true; value: string | number | boolean } | { success: false; error: string };
@@ -56,8 +56,13 @@ function parseParamValue(value: string | undefined, paramDef: RouteParamDefiniti
   }
 }
 
-function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options: RegisterOptions): void {
-  const { path } = options;
+function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: RegisterOptions): void {
+  const path = options?.path ?? route.suggestRoutePath;
+  if (!path) {
+    throw new Error(
+      `Route ${route.name} must have either a path in RegisterOptions or suggestRoutePath in route definition`,
+    );
+  }
   const pathParams = extractPathParams(path);
   const routeParams = route.params ?? {};
 
@@ -160,7 +165,7 @@ function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options: Regis
   app.get(path, handler);
 }
 
-type RegisterFunction = (route: AnyRouteDefinition, options: RegisterOptions) => void;
+type RegisterFunction = (route: AnyRouteDefinition, options?: RegisterOptions) => void;
 
 /**
  * Load routes from dynamic modules

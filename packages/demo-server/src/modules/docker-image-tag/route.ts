@@ -17,6 +17,7 @@ export default defineRoute({
     },
   },
   url: "https://hub.docker.com/",
+  suggestRoutePath: "/docker/:image",
   actions: async (ctx) => {
     console.log("image", ctx.params.image);
     console.log("arch", ctx.params.arch);

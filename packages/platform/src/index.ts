@@ -47,9 +47,10 @@ type RouteDefinitionRest = {
   name: string;
   description?: string;
   url?: string;
+  suggestRoutePath?: string;
 };
 
-type AllowedRouteKey = keyof RouteDefinitionRest | "params" | "actions";
+type AllowedRouteKey = keyof RouteDefinitionRest | "params" | "actions" | "suggestRoutePath";
 
 type EnforceAllowedKeys<T> = Simplify<
   T & {
@@ -99,6 +100,7 @@ export type AnyRouteDefinition = {
   name: string;
   description?: string;
   url?: string;
+  suggestRoutePath?: string;
   params?: Record<string, RouteParamDefinition>;
   // biome-ignore lint/suspicious/noExplicitAny: needed for compatibility with any route
   actions: (...args: any[]) => unknown;
