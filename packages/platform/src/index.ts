@@ -91,4 +91,17 @@ export function defineRoute(definition: unknown) {
   return definition;
 }
 
+/**
+ * Loose type for runtime processing.
+ * Can accept any route created by defineRoute.
+ */
+export type AnyRouteDefinition = {
+  name: string;
+  description?: string;
+  url?: string;
+  params?: Record<string, RouteParamDefinition>;
+  // biome-ignore lint/suspicious/noExplicitAny: needed for compatibility with any route
+  actions: (...args: any[]) => unknown;
+};
+
 export type { RouteActionContext, RouteParamDefinition };

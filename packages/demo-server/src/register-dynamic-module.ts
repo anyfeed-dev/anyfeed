@@ -1,15 +1,5 @@
-import type { RouteParamDefinition } from "@anyfeed/platform";
+import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import type { AnyElysia } from "elysia";
-
-type RouteParamsMap = Record<string, RouteParamDefinition>;
-
-export type AnyRouteDefinition = {
-  name: string;
-  description?: string;
-  url?: string;
-  params?: RouteParamsMap;
-  actions: (ctx: { params: Record<string, unknown> }) => unknown;
-};
 
 export type RegisterOptions = {
   path: string;
