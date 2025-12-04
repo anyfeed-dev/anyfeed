@@ -21,8 +21,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "type-fest": "^5.1.0"
+    "@types/bun": "latest"
   },
   "peerDependencies": {
     "typescript": "^5"

@@ -1,79 +1,94 @@
-type Simplify<T> = { [K in keyof T]: T[K] } & {};
+import type { Simplify } from "type-fest";
 
 type RouteParamType = "string" | "number" | "boolean";
 
 type RouteParamDefinition = {
-  type?: RouteParamType;
+  name?: string;
+  type: RouteParamType;
   required?: boolean;
-} & Record<string, unknown>;
+  description?: string;
+  placeholder?: string;
+};
 
-type ResolvedParamType<Param> = Param extends { type: infer Type }
-  ? Type extends RouteParamType
-    ? Type extends "string"
-      ? string
-      : Type extends "number"
-        ? number
-        : Type extends "boolean"
-          ? boolean
-          : unknown
-    : unknown
-  : unknown;
+type ResolveParamValue<Param extends RouteParamDefinition> = Param["type"] extends "string"
+  ? string
+  : Param["type"] extends "number"
+    ? number
+    : Param["type"] extends "boolean"
+      ? boolean
+      : unknown;
 
-type ResolvedParams<Params> = Params extends Record<string, RouteParamDefinition>
-  ? Simplify<
-      {
-        [Key in keyof Params as Params[Key] extends { required: true } ? Key : never]: ResolvedParamType<Params[Key]>;
-      } & {
-        [Key in keyof Params as Params[Key] extends { required: true } ? never : Key]?: ResolvedParamType<Params[Key]>;
-      }
-    >
+type RequiredParamKeys<Params extends Record<string, RouteParamDefinition>> = {
+  [Key in keyof Params]-?: Params[Key] extends { required: true } ? Key : never;
+}[keyof Params];
+
+type OptionalParamKeys<Params extends Record<string, RouteParamDefinition>> = Exclude<
+  keyof Params,
+  RequiredParamKeys<Params>
+>;
+
+type ResolvedParams<Params> = [Params] extends [Record<string, RouteParamDefinition>]
+  ? keyof Params extends never
+    ? Record<string, never>
+    : Simplify<
+        { [Key in RequiredParamKeys<Params>]: ResolveParamValue<Params[Key]> } & {
+          [Key in OptionalParamKeys<Params>]?: ResolveParamValue<Params[Key]>;
+        }
+      >
   : Record<string, never>;
 
 type RouteActionContext<Params> = {
   params: ResolvedParams<Params>;
 };
 
-type WithoutRouteKeys<T> = Omit<T, "params" | "actions">;
+type RouteParamsMap = Record<string, RouteParamDefinition>;
+
+type RouteDefinitionRest = {
+  name: string;
+  description?: string;
+  url?: string;
+};
+
+type AllowedRouteKey = keyof RouteDefinitionRest | "params" | "actions";
+
+type EnforceAllowedKeys<T> = Simplify<
+  T & {
+    [Key in Exclude<keyof T, AllowedRouteKey>]?: never;
+  }
+>;
+
+type RouteDefinitionWithParams<Params extends RouteParamsMap, RestArgs extends unknown[], ReturnValue> = Simplify<
+  EnforceAllowedKeys<
+    RouteDefinitionRest & {
+      params: Params;
+      actions: (ctx: RouteActionContext<Params>, ...args: RestArgs) => ReturnValue;
+    }
+  >
+>;
+
+type RouteDefinitionWithoutParams<RestArgs extends unknown[], ReturnValue> = Simplify<
+  EnforceAllowedKeys<
+    RouteDefinitionRest & {
+      params?: undefined;
+      actions: (ctx: RouteActionContext<undefined>, ...args: RestArgs) => ReturnValue;
+    }
+  >
+>;
 
 export function defineRoute<
   const Params extends Record<string, RouteParamDefinition>,
-  const AdditionalArgs extends readonly unknown[],
+  const RestArgs extends unknown[],
   ReturnValue,
-  const Rest extends Record<string, unknown>,
 >(
-  definition: Simplify<
-    WithoutRouteKeys<Rest> & {
-      params: Params;
-      actions: (ctx: RouteActionContext<Params>, ...args: AdditionalArgs) => ReturnValue;
-    }
-  >,
-): Simplify<
-  WithoutRouteKeys<Rest> & {
-    params: Params;
-    actions: (ctx: RouteActionContext<Params>, ...args: AdditionalArgs) => ReturnValue;
-  }
->;
+  definition: RouteDefinitionWithParams<Params, RestArgs, ReturnValue>,
+): RouteDefinitionWithParams<Params, RestArgs, ReturnValue>;
 
-export function defineRoute<
-  const AdditionalArgs extends readonly unknown[],
-  ReturnValue,
-  const Rest extends Record<string, unknown>,
->(
-  definition: Simplify<
-    WithoutRouteKeys<Rest> & {
-      params?: undefined;
-      actions: (ctx: RouteActionContext<undefined>, ...args: AdditionalArgs) => ReturnValue;
-    }
-  >,
-): Simplify<
-  WithoutRouteKeys<Rest> & {
-    params?: undefined;
-    actions: (ctx: RouteActionContext<undefined>, ...args: AdditionalArgs) => ReturnValue;
-  }
->;
-
-export function defineRoute<const Definition>(definition: Definition): Definition;
+export function defineRoute<const RestArgs extends unknown[], ReturnValue>(
+  definition: RouteDefinitionWithoutParams<RestArgs, ReturnValue>,
+): RouteDefinitionWithoutParams<RestArgs, ReturnValue>;
 
 export function defineRoute(definition: unknown) {
   return definition;
 }
+
+export type { RouteActionContext, RouteParamDefinition };

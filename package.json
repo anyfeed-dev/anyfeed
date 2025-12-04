@@ -18,7 +18,8 @@
       "packages/*"
     ],
     "catalog": {
-      "zod": "4.1.12"
+      "zod": "4.1.12",
+      "type-fest": "5.1.0"
     }
   },
   "devDependencies": {
@@ -26,6 +27,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.1.6",
     "pkgroll": "^2.15.4",
+    "type-fest": "catalog:",
     "typescript": "^5.6.3"
   },
   "lint-staged": {

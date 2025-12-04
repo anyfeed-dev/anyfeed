@@ -72,13 +72,20 @@ describe("simple route helpers", () => {
     expect(route.actions).toHaveLength(1);
   });
 
-  test("defineRoute passes through validated definition", () => {
+  test("defineRoute returns route definition with metadata", () => {
     const route = defineRoute({
-      name: "my-first-simple-route",
-      type: "simple",
-      actions: defineSimpleActions([getHtml("https://example.com")]),
+      name: "my-first-route",
+      url: "https://example.com",
+      params: {
+        slug: {
+          type: "string" as const,
+          required: true,
+        },
+      },
+      actions: (ctx) => ({ slug: ctx.params.slug }),
     });
 
-    expect(route.type).toBe("simple");
+    expect(route.name).toBe("my-first-route");
+    expect(route.url).toBe("https://example.com");
   });
 });
