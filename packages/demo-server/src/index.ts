@@ -1,4 +1,6 @@
 import { Elysia } from "elysia";
+import dockerImageTagRoute from "./modules/docker-image-tag/route";
+import { loadRoutesFromDynamicModules } from "./register";
 
 const PORT = Number.parseInt(process.env.PORT ?? "3000", 10);
 
@@ -14,7 +16,16 @@ const app = new Elysia()
       status: "ok",
       timestamp: new Date().toISOString(),
     };
-  })
-  .listen(PORT);
+  });
+
+loadRoutesFromDynamicModules(app, (register) => {
+  register(dockerImageTagRoute as any, {
+    path: "/docker/:image",
+  });
+});
+
+app.listen(PORT);
 
 console.log(`🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`);
+
+export default app;
