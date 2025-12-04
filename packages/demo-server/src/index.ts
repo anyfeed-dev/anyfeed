@@ -1,5 +1,7 @@
 import { Elysia } from "elysia";
 
+const PORT = Number.parseInt(process.env.PORT ?? "3000", 10);
+
 const app = new Elysia()
   .get("/", () => {
     return {
@@ -13,8 +15,6 @@ const app = new Elysia()
       timestamp: new Date().toISOString(),
     };
   })
-  .listen(3000);
+  .listen(PORT);
 
 console.log(`🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`);
-
-export default app;

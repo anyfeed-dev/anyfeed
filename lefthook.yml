@@ -2,6 +2,6 @@ pre-commit:
   parallel: true
   commands:
     lint-fix:
-      run: biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      run: npx biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       glob: "*.{ts,tsx,js,jsx,json,css,html}"
       stage_fixed: true
