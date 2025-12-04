@@ -29,5 +29,3 @@ app.listen(PORT);
 
 console.log(`🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`);
 printRegisteredRoutes(registeredRoutes);
-
-export default app;
