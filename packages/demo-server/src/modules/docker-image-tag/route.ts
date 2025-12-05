@@ -65,10 +65,11 @@ export default defineRoute({
           `Full Size: ${(tag.full_size / 1024 / 1024).toFixed(2)} MB`,
         ];
 
-        if (archImages.length > 0) {
-          contentParts.push(`<p><strong>Images (${archImages.length}):</strong></p><ul>`);
-          textParts.push(`\nImages (${archImages.length}):`);
-          for (const img of archImages) {
+        const validImages = archImages.filter((img) => !(img.os === "unknown" && img.architecture === "unknown"));
+        if (validImages.length > 0) {
+          contentParts.push(`<p><strong>Images (${validImages.length}):</strong></p><ul>`);
+          textParts.push(`\nImages (${validImages.length}):`);
+          for (const img of validImages) {
             const imgInfo = `${img.os}/${img.architecture} - ${(img.size / 1024 / 1024).toFixed(2)} MB (Status: ${img.status})`;
             contentParts.push(`<li>${imgInfo}</li>`);
             textParts.push(`  - ${imgInfo}`);
@@ -84,7 +85,6 @@ export default defineRoute({
           contentText: textParts.join("\n"),
           datePublished: new Date(tag.tag_last_pushed),
           dateModified: new Date(tag.last_updated),
-          tags: archImages.map((img) => `${img.os}/${img.architecture}`),
         };
       });
 
