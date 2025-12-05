@@ -24,6 +24,13 @@ function convertAuthor(author: Author): JsonFeedTypes.Author {
   if (author.url) jsonAuthor.url = author.url;
   if (author.avatar) jsonAuthor.avatar = author.avatar;
 
+  // Preserve any keys starting with underscore
+  for (const key in author) {
+    if (key.startsWith("_")) {
+      (jsonAuthor as Record<string, unknown>)[key] = (author as Record<string, unknown>)[key];
+    }
+  }
+
   // Ensure at least one field exists (type system guarantees this, but runtime check for safety)
   if (!jsonAuthor.name && !jsonAuthor.url && !jsonAuthor.avatar) {
     throw new Error("Author must have at least one of: name, url, or avatar");
@@ -36,7 +43,7 @@ function convertAuthor(author: Author): JsonFeedTypes.Author {
  * Convert platform Attachment to JSON Feed Attachment
  */
 function convertAttachment(attachment: Attachment): JsonFeedTypes.Attachment {
-  return {
+  const jsonAttachment: Partial<JsonFeedTypes.Attachment> & { url: string; mime_type: string } = {
     url: attachment.url,
     mime_type: attachment.mimeType,
     ...(attachment.title && { title: attachment.title }),
@@ -45,6 +52,15 @@ function convertAttachment(attachment: Attachment): JsonFeedTypes.Attachment {
       duration_in_seconds: attachment.durationInSeconds,
     }),
   };
+
+  // Preserve any keys starting with underscore
+  for (const key in attachment) {
+    if (key.startsWith("_")) {
+      (jsonAttachment as Record<string, unknown>)[key] = (attachment as Record<string, unknown>)[key];
+    }
+  }
+
+  return jsonAttachment as JsonFeedTypes.Attachment;
 }
 
 /**
@@ -70,6 +86,13 @@ function convertItem(item: FeedItem): JsonFeedTypes.Item {
   if (item.tags) jsonItem.tags = item.tags;
   if (item.language) jsonItem.language = item.language;
   if (item.attachments) jsonItem.attachments = item.attachments.map(convertAttachment);
+
+  // Preserve any keys starting with underscore
+  for (const key in item) {
+    if (key.startsWith("_")) {
+      (jsonItem as Record<string, unknown>)[key] = (item as Record<string, unknown>)[key];
+    }
+  }
 
   // Ensure at least one content field exists (type system guarantees this via intersection type)
   if (!jsonItem.content_html && !jsonItem.content_text) {
@@ -98,6 +121,13 @@ export function convertToJsonfeed(result: Result, options: { feedUrl: string }):
     ...(result.feed.expired !== undefined && { expired: result.feed.expired }),
     items: result.items.map(convertItem),
   };
+
+  // Preserve any keys starting with underscore from feed
+  for (const key in result.feed) {
+    if (key.startsWith("_")) {
+      (feed as Record<string, unknown>)[key] = (result.feed as Record<string, unknown>)[key];
+    }
+  }
 
   return feed;
 }

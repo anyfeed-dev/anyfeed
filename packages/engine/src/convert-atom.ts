@@ -62,6 +62,7 @@ function formatCategory(term: string): convert.ElementCompact {
 /**
  * Convert platform Result to Atom Feed XML format
  * Reference: https://github.com/jpmonette/feed/blob/master/src/atom1.ts
+ * Note: Keys starting with underscore (_) are ignored in Atom format
  */
 export function convertToAtomFeed(result: Result, options: { feedUrl: string }): string {
   // Required: id (use homePageUrl or feedUrl)

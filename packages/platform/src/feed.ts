@@ -15,7 +15,10 @@ export type Author = RequireAtLeastOne<{
   url?: string;
   /** URL for an image for the author. Should be square and relatively large (such as 512 x 512 pixels) */
   avatar?: string;
-}>;
+}> & {
+  /** Allow any keys starting with underscore for custom extensions */
+  [key: `_${string}`]: unknown;
+};
 
 /**
  * Attachment
@@ -31,6 +34,9 @@ export type Attachment = {
   sizeInBytes?: number;
   /** Duration in seconds when played at normal speed */
   durationInSeconds?: number;
+} & {
+  /** Allow any keys starting with underscore for custom extensions */
+  [key: `_${string}`]: unknown;
 };
 
 /**
@@ -67,7 +73,10 @@ export type FeedItem = {
   language?: string;
   /** Related resources, e.g., podcast attachments that are audio or video files */
   attachments?: Attachment[];
-} & ({ contentHtml: string } | { contentText: string });
+} & ({ contentHtml: string } | { contentText: string }) & {
+    /** Allow any keys starting with underscore for custom extensions */
+    [key: `_${string}`]: unknown;
+  };
 
 /**
  * Feed object
@@ -93,4 +102,7 @@ export type Feed = {
   language?: string;
   /** Whether or not the feed is finished — that is, whether or not it will ever update again */
   expired?: boolean;
+} & {
+  /** Allow any keys starting with underscore for custom extensions */
+  [key: `_${string}`]: unknown;
 };
