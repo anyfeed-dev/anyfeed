@@ -85,6 +85,19 @@ export default defineRoute({
           contentText: textParts.join("\n"),
           datePublished: new Date(tag.tag_last_pushed),
           dateModified: new Date(tag.last_updated),
+          _digest: tag.digest,
+          _tagStatus: tag.tag_status,
+          _mediaType: tag.media_type,
+          _fullSize: tag.full_size,
+          _images: archImages.map((img) => ({
+            digest: img.digest,
+            os: img.os,
+            architecture: img.architecture,
+            size: img.size,
+            status: img.status,
+            lastPulled: img.last_pulled,
+            lastPushed: img.last_pushed,
+          })),
         };
       });
 
@@ -93,6 +106,7 @@ export default defineRoute({
         title: `${imageFullName} tags${arch ? ` (${arch})` : ""}`,
         description: metadata.description,
         homePageUrl,
+        _isOfficial: isOfficial,
       },
       items,
     };

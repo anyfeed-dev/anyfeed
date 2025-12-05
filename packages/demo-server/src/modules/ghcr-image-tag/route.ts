@@ -114,6 +114,8 @@ export default defineRoute({
             contentText: textParts.join("\n"),
             datePublished: version.created_at ? new Date(version.created_at) : new Date(),
             dateModified: version.updated_at ? new Date(version.updated_at) : new Date(),
+            _versionId: version.id,
+            _allTags: tags,
           };
         });
       });
@@ -122,6 +124,7 @@ export default defineRoute({
       feed: {
         title: `ghcr.io/${imageFullName} tags${arch ? ` (${arch})` : ""}`,
         homePageUrl,
+        _ownerType: routeType,
       },
       items,
     };
