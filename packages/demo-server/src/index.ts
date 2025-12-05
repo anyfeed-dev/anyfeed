@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import dockerImageTagRoute from "./modules/docker-image-tag/route";
+import ghcrImageTagRoute from "./modules/ghcr-image-tag/route";
 import { printRegisteredRoutes } from "./print";
 import { getPathForRouteMatching, loadRoutesFromDynamicModules } from "./register-dynamic-module";
 
@@ -24,6 +25,9 @@ const app = new Hono({
 const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
   register(dockerImageTagRoute, {
     path: dockerImageTagRoute.suggestRoutePath,
+  });
+  register(ghcrImageTagRoute, {
+    path: ghcrImageTagRoute.suggestRoutePath,
   });
 });
 
