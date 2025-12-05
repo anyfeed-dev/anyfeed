@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import dockerImageTagRoute from "./modules/docker-image-tag/route";
+import dockerImageTagRoute from "./modules/dockerhub-image-tag/route";
 import ghcrImageTagRoute from "./modules/ghcr-image-tag/route";
 import { printRegisteredRoutes } from "./print";
 import { getPathForRouteMatching, loadRoutesFromDynamicModules } from "./register-dynamic-module";
