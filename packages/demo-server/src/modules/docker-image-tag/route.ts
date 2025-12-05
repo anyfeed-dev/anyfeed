@@ -24,7 +24,10 @@ export default defineRoute({
 
     // TODO
     return {
-      hello: "world",
+      feed: {
+        title: "Docker Image Tag",
+      },
+      items: [],
     };
   },
 });

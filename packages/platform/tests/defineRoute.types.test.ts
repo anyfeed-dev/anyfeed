@@ -1,6 +1,6 @@
-import type { IsEqual } from "type-fest";
+import type { IsEqual, Promisable } from "type-fest";
 
-import { defineRoute, type RouteParamDefinition } from "../src";
+import { defineRoute, type Result, type RouteParamDefinition } from "../src";
 
 type Expect<T extends true> = T;
 type ExpectFalse<T extends false> = T;
@@ -16,7 +16,10 @@ const requiredRoute = defineRoute({
   },
   actions: async (ctx) => {
     const value: string = ctx.params.image;
-    return value;
+    return {
+      feed: { title: "Test Feed" },
+      items: [{ id: value, contentText: value }],
+    };
   },
 });
 
@@ -32,10 +35,13 @@ const optionalRoute = defineRoute({
       type: "string" as const,
     },
   },
-  actions: (ctx) => ctx.params.tag,
+  actions: (ctx) => ({
+    feed: { title: "Test Feed" },
+    items: ctx.params.tag ? [{ id: ctx.params.tag, contentText: ctx.params.tag }] : [],
+  }),
 });
 
-const _optionalAssign: string | undefined = optionalRoute.actions({ params: { tag: "optional" } });
+const _optionalAssign: Promisable<Result> = optionalRoute.actions({ params: { tag: "optional" } });
 
 const numericRoute = defineRoute({
   name: "numeric",
@@ -48,7 +54,10 @@ const numericRoute = defineRoute({
       type: "boolean" as const,
     },
   },
-  actions: (ctx) => ctx.params,
+  actions: (ctx) => ({
+    feed: { title: "Test Feed" },
+    items: [{ id: String(ctx.params.count), contentText: String(ctx.params.count) }],
+  }),
 });
 
 numericRoute.actions({ params: { count: 1, published: true } });
@@ -62,10 +71,13 @@ const unknownRoute = defineRoute({
       type: "boolean" as const,
     },
   },
-  actions: (ctx) => ctx.params.custom,
+  actions: (ctx) => ({
+    feed: { title: "Test Feed" },
+    items: ctx.params.custom ? [{ id: "1", contentText: "true" }] : [],
+  }),
 });
 
-const _unknownValue: boolean | undefined = unknownRoute.actions({ params: { custom: true } });
+const _unknownValue: Promisable<Result> = unknownRoute.actions({ params: { custom: true } });
 
 const withRestArgs = defineRoute({
   name: "with-rest",
@@ -77,7 +89,10 @@ const withRestArgs = defineRoute({
   },
   actions: (ctx, limit: number, verbose?: boolean) => {
     const _slug: string = ctx.params.image;
-    return { ctx, limit, verbose };
+    return {
+      feed: { title: "Test Feed" },
+      items: [{ id: ctx.params.image, contentText: `${ctx.params.image}-${limit}-${verbose}` }],
+    };
   },
 });
 
@@ -85,16 +100,15 @@ const _withRestAssignment: (
   ctx: { params: { image: string } },
   limit: number,
   verbose?: boolean,
-) => {
-  ctx: { params: { image: string } };
-  limit: number;
-  verbose: boolean | undefined;
-} = withRestArgs.actions;
+) => Promisable<Result> = withRestArgs.actions;
 
 const noParamsRoute = defineRoute({
   name: "no-params",
   params: {},
-  actions: (ctx) => ctx.params,
+  actions: (_ctx) => ({
+    feed: { title: "Test Feed" },
+    items: [],
+  }),
 });
 
 type NoParamsCtx = Parameters<typeof noParamsRoute.actions>[0];
@@ -106,7 +120,10 @@ defineRoute({
   params: {},
   url: "https://example.com",
   extra: true,
-  actions: () => {},
+  actions: () => ({
+    feed: { title: "Test Feed" },
+    items: [],
+  }),
 });
 
 const assertParams = <Params extends Record<string, RouteParamDefinition>>(params: Params) => params;

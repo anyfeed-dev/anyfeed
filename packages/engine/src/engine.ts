@@ -1,4 +1,4 @@
-import type { AnyRouteDefinition } from "@anyfeed/platform";
+import type { AnyRouteDefinition, Result } from "@anyfeed/platform";
 
 export async function execute(
   route: AnyRouteDefinition,
@@ -6,7 +6,7 @@ export async function execute(
     params: Record<string, unknown>;
   },
 ): Promise<unknown> {
-  const result = await route.actions({
+  const result: Result = await route.actions({
     params: options.params,
   });
 

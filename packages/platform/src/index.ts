@@ -1,4 +1,5 @@
-import type { Simplify } from "type-fest";
+import type { Promisable, Simplify } from "type-fest";
+import type { Feed, FeedItem } from "./feed";
 
 type RouteParamType = "string" | "number" | "boolean";
 
@@ -43,6 +44,16 @@ type RouteActionContext<Params> = {
 
 type RouteParamsMap = Record<string, RouteParamDefinition>;
 
+/**
+ * Result type
+ */
+export type Result = {
+  /** Feed object */
+  feed: Feed;
+  /** List of items in the feed */
+  items: FeedItem[];
+};
+
 type RouteDefinitionRest = {
   name: string;
   description?: string;
@@ -58,20 +69,20 @@ type EnforceAllowedKeys<T> = Simplify<
   }
 >;
 
-type RouteDefinitionWithParams<Params extends RouteParamsMap, RestArgs extends unknown[], ReturnValue> = Simplify<
+type RouteDefinitionWithParams<Params extends RouteParamsMap, RestArgs extends unknown[]> = Simplify<
   EnforceAllowedKeys<
     RouteDefinitionRest & {
       params: Params;
-      actions: (ctx: RouteActionContext<Params>, ...args: RestArgs) => ReturnValue;
+      actions: (ctx: RouteActionContext<Params>, ...args: RestArgs) => Promisable<Result>;
     }
   >
 >;
 
-type RouteDefinitionWithoutParams<RestArgs extends unknown[], ReturnValue> = Simplify<
+type RouteDefinitionWithoutParams<RestArgs extends unknown[]> = Simplify<
   EnforceAllowedKeys<
     RouteDefinitionRest & {
       params?: undefined;
-      actions: (ctx: RouteActionContext<undefined>, ...args: RestArgs) => ReturnValue;
+      actions: (ctx: RouteActionContext<undefined>, ...args: RestArgs) => Promisable<Result>;
     }
   >
 >;
@@ -79,14 +90,11 @@ type RouteDefinitionWithoutParams<RestArgs extends unknown[], ReturnValue> = Sim
 export function defineRoute<
   const Params extends Record<string, RouteParamDefinition>,
   const RestArgs extends unknown[],
-  ReturnValue,
->(
-  definition: RouteDefinitionWithParams<Params, RestArgs, ReturnValue>,
-): RouteDefinitionWithParams<Params, RestArgs, ReturnValue>;
+>(definition: RouteDefinitionWithParams<Params, RestArgs>): RouteDefinitionWithParams<Params, RestArgs>;
 
-export function defineRoute<const RestArgs extends unknown[], ReturnValue>(
-  definition: RouteDefinitionWithoutParams<RestArgs, ReturnValue>,
-): RouteDefinitionWithoutParams<RestArgs, ReturnValue>;
+export function defineRoute<const RestArgs extends unknown[]>(
+  definition: RouteDefinitionWithoutParams<RestArgs>,
+): RouteDefinitionWithoutParams<RestArgs>;
 
 export function defineRoute(definition: unknown) {
   return definition;
@@ -103,7 +111,7 @@ export type AnyRouteDefinition = {
   suggestRoutePath?: string;
   params?: Record<string, RouteParamDefinition>;
   // biome-ignore lint/suspicious/noExplicitAny: needed for compatibility with any route
-  actions: (...args: any[]) => unknown;
+  actions: (...args: any[]) => Promisable<Result>;
 };
 
 export type { RouteActionContext, RouteParamDefinition };

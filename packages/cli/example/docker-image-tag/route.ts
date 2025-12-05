@@ -12,6 +12,11 @@ export default defineRoute({
   },
   url: "https://hub.docker.com/",
   actions: async (_ctx) => {
-    return {};
+    return {
+      feed: {
+        title: "Docker Image Tag",
+      },
+      items: [],
+    };
   },
 });

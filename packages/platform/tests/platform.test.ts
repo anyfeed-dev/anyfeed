@@ -82,7 +82,10 @@ describe("simple route helpers", () => {
           required: true,
         },
       },
-      actions: (ctx) => ({ slug: ctx.params.slug }),
+      actions: (ctx) => ({
+        feed: { title: "Test Feed" },
+        items: [{ id: ctx.params.slug, contentText: ctx.params.slug }],
+      }),
     });
 
     expect(route.name).toBe("my-first-route");
