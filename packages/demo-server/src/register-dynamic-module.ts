@@ -1,9 +1,10 @@
-import { execute } from "@anyfeed/engine";
+import { execute, type Format } from "@anyfeed/engine";
 import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import type { AnyElysia } from "elysia";
 
 export type RegisterOptions = {
   path?: string;
+  format?: Format;
 };
 
 type ParseParamResult = { success: true; value: string | number | boolean } | { success: false; error: string };
@@ -68,105 +69,118 @@ function resolveRoutePath(route: AnyRouteDefinition, options?: RegisterOptions):
 }
 
 function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: RegisterOptions): void {
-  const path = resolveRoutePath(route, options);
-  const pathParams = extractPathParams(path);
+  const basePath = resolveRoutePath(route, options);
+  const format = options?.format ?? "atom";
+  const pathParams = extractPathParams(basePath);
   const routeParams = route.params ?? {};
 
   // Separate path params and query params
   const pathParamNames = new Set(pathParams);
   const queryParamNames = Object.keys(routeParams).filter((name) => !pathParamNames.has(name));
 
-  // Create route handler
-  const handler = async (context: any) => {
-    const resolvedParams: Record<string, unknown> = {};
-    const errors: string[] = [];
+  // Create route handler factory
+  const createHandler = (handlerFormat: Format) => {
+    return async (context: any) => {
+      const resolvedParams: Record<string, unknown> = {};
+      const errors: string[] = [];
 
-    // Elysia context structure: { params, query, body, ... }
-    const pathParamsFromContext = context.params ?? {};
-    const queryParamsFromContext = context.query ?? {};
+      // Elysia context structure: { params, query, body, ... }
+      const pathParamsFromContext = context.params ?? {};
+      const queryParamsFromContext = context.query ?? {};
 
-    // Process path parameters
-    for (const paramName of pathParams) {
-      const paramDef = routeParams[paramName];
-      if (!paramDef) {
-        errors.push(`Path parameter ${paramName} is not defined in route.params`);
-        continue;
-      }
+      // Process path parameters
+      for (const paramName of pathParams) {
+        const paramDef = routeParams[paramName];
+        if (!paramDef) {
+          errors.push(`Path parameter ${paramName} is not defined in route.params`);
+          continue;
+        }
 
-      const rawValue = pathParamsFromContext[paramName];
-      const parseResult = parseParamValue(rawValue, paramDef);
+        const rawValue = pathParamsFromContext[paramName];
+        const parseResult = parseParamValue(rawValue, paramDef);
 
-      if (!parseResult.success) {
-        errors.push(parseResult.error);
-        continue;
-      }
+        if (!parseResult.success) {
+          errors.push(parseResult.error);
+          continue;
+        }
 
-      resolvedParams[paramName] = parseResult.value;
-    }
-
-    // Process query parameters
-    for (const paramName of queryParamNames) {
-      const paramDef = routeParams[paramName];
-      if (!paramDef) {
-        continue;
-      }
-
-      const rawValue = queryParamsFromContext[paramName];
-      const parseResult = parseParamValue(rawValue, paramDef);
-
-      if (!parseResult.success) {
-        errors.push(parseResult.error);
-        continue;
-      }
-
-      // Only add if value is provided or parameter is not required
-      if (rawValue !== undefined || !paramDef.required) {
         resolvedParams[paramName] = parseResult.value;
       }
-    }
 
-    // Check required parameters
-    for (const [paramName, paramDef] of Object.entries(routeParams)) {
-      if (paramDef?.required && resolvedParams[paramName] === undefined) {
-        errors.push(`Required parameter ${paramDef.name || paramName} is not provided`);
+      // Process query parameters
+      for (const paramName of queryParamNames) {
+        const paramDef = routeParams[paramName];
+        if (!paramDef) {
+          continue;
+        }
+
+        const rawValue = queryParamsFromContext[paramName];
+        const parseResult = parseParamValue(rawValue, paramDef);
+
+        if (!parseResult.success) {
+          errors.push(parseResult.error);
+          continue;
+        }
+
+        // Only add if value is provided or parameter is not required
+        if (rawValue !== undefined || !paramDef.required) {
+          resolvedParams[paramName] = parseResult.value;
+        }
       }
-    }
 
-    // Return 400 if there are errors
-    if (errors.length > 0) {
-      return new Response(
-        JSON.stringify({
-          error: "Parameter validation failed",
-          details: errors,
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+      // Check required parameters
+      for (const [paramName, paramDef] of Object.entries(routeParams)) {
+        if (paramDef?.required && resolvedParams[paramName] === undefined) {
+          errors.push(`Required parameter ${paramDef.name || paramName} is not provided`);
+        }
+      }
 
-    // Call actions function
-    try {
-      const result = await execute(route, { params: resolvedParams });
-      return result;
-    } catch (error) {
-      console.error(`Route ${route.name} execution failed:`, error);
-      return new Response(
-        JSON.stringify({
-          error: "Internal server error",
-          message: error instanceof Error ? error.message : String(error),
-        }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+      // Return 400 if there are errors
+      if (errors.length > 0) {
+        return new Response(
+          JSON.stringify({
+            error: "Parameter validation failed",
+            details: errors,
+          }),
+          {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      // Call actions function
+      try {
+        const result = await execute(route, { params: resolvedParams, format: handlerFormat });
+        return result;
+      } catch (error) {
+        console.error(`Route ${route.name} execution failed:`, error);
+        return new Response(
+          JSON.stringify({
+            error: "Internal server error",
+            message: error instanceof Error ? error.message : String(error),
+          }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+    };
   };
 
-  // Register to Elysia (defaults to GET method, can be extended as needed)
-  app.get(path, handler);
+  // Register routes based on format
+  if (format === "atom") {
+    // {path} -> atom
+    app.get(basePath, createHandler("atom"));
+    // {path}.xml -> atom
+    app.get(`${basePath}.xml`, createHandler("atom"));
+    // {path}.atom -> atom
+    app.get(`${basePath}.atom`, createHandler("atom"));
+  } else if (format === "jsonfeed") {
+    // {path}.json -> jsonfeed
+    app.get(`${basePath}.json`, createHandler("jsonfeed"));
+  }
 }
 
 type RegisterFunction = (route: AnyRouteDefinition, options?: RegisterOptions) => void;
