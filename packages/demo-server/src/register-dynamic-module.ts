@@ -1,3 +1,4 @@
+import { execute } from "@anyfeed/engine";
 import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import type { AnyElysia } from "elysia";
 
@@ -147,9 +148,7 @@ function registerRoute(app: AnyElysia, route: AnyRouteDefinition, options?: Regi
 
     // Call actions function
     try {
-      const result = await route.actions({
-        params: resolvedParams,
-      });
+      const result = await execute(route, { params: resolvedParams });
       return result;
     } catch (error) {
       console.error(`Route ${route.name} execution failed:`, error);
