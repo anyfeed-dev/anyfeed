@@ -194,9 +194,11 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
 
     // Get format from request (extracted by getPathForRouteMatching from path extension)
     // This format is equivalent to x-anyfeed-format header
+    // Get feedUrl from request URL
+    const feedUrl = new URL(c.req.url).href;
     // Call actions function
     try {
-      const result = await execute(route, { params: resolvedParams, format });
+      const result = await execute(route, { params: resolvedParams, format, feedUrl });
       // Handle different result types:
       // type: "jsonfeed" -> jsonfeed format (return JSON)
       // type: "atom" -> atom format (return XML)

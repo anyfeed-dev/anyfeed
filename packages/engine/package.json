@@ -16,7 +16,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@anyfeed/utils": "workspace:*"
+    "@anyfeed/utils": "workspace:*",
+    "xml-js": "^1.6.11"
   },
   "private": true,
   "devDependencies": {

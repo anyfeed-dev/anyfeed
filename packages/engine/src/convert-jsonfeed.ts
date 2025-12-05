@@ -82,11 +82,12 @@ function convertItem(item: FeedItem): JsonFeedTypes.Item {
 /**
  * Convert platform Result to JSON Feed format
  */
-export function convertToJsonfeed(result: Result): JsonFeedTypes.Feed {
+export function convertToJsonfeed(result: Result, options: { feedUrl: string }): JsonFeedTypes.Feed {
   const feed: JsonFeedTypes.Feed = {
     version: "https://jsonfeed.org/version/1.1",
     title: result.feed.title,
     ...(result.feed.homePageUrl && { home_page_url: result.feed.homePageUrl }),
+    feed_url: options.feedUrl,
     ...(result.feed.description && { description: result.feed.description }),
     ...(result.feed.userComment && { user_comment: result.feed.userComment }),
     ...(result.feed.nextUrl && { next_url: result.feed.nextUrl }),
