@@ -1,5 +1,6 @@
 import type { AnyRouteDefinition, Result } from "@anyfeed/platform";
 import type { JsonValue } from "type-fest";
+import { convertToJsonfeed } from "./convert-jsonfeed";
 
 export type Format = "atom" | "jsonfeed";
 
@@ -29,7 +30,7 @@ export async function execute(
   // jsonfeed -> type: "jsonfeed"
   // atom -> type: "atom"
   if (options.format === "jsonfeed") {
-    return { type: "jsonfeed", jsonfeed: result as unknown as JsonValue };
+    return { type: "jsonfeed", jsonfeed: convertToJsonfeed(result) };
   }
   // TODO atom format 需要序列化为 XML
   return { type: "atom", atom: "<TODO />" };
