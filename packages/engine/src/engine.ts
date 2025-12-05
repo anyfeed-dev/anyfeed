@@ -18,12 +18,14 @@ export async function execute(
   route: AnyRouteDefinition,
   options: {
     params: Record<string, unknown>;
+    secrets?: Record<string, string>;
     format: Format;
     feedUrl: string;
   },
 ): Promise<ExecuteResult> {
   const result: Result = await route.actions({
     params: options.params,
+    secrets: options.secrets ?? {},
   });
 
   const extra = { feedUrl: options.feedUrl };

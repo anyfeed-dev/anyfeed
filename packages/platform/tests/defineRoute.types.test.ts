@@ -26,7 +26,7 @@ const requiredRoute = defineRoute({
 type RequiredCtx = Parameters<typeof requiredRoute.actions>[0];
 type _requiredCtxNotAny = ExpectFalse<IsAny<RequiredCtx>>;
 // @ts-expect-error number is not assignable to inferred string param
-const _requiredCtxValue: RequiredCtx = { params: { image: 123 } };
+const _requiredCtxValue: RequiredCtx = { params: { image: 123 }, secrets: {} };
 
 const optionalRoute = defineRoute({
   name: "optional",
@@ -41,7 +41,7 @@ const optionalRoute = defineRoute({
   }),
 });
 
-const _optionalAssign: Promisable<Result> = optionalRoute.actions({ params: { tag: "optional" } });
+const _optionalAssign: Promisable<Result> = optionalRoute.actions({ params: { tag: "optional" }, secrets: {} });
 
 const numericRoute = defineRoute({
   name: "numeric",
@@ -60,9 +60,9 @@ const numericRoute = defineRoute({
   }),
 });
 
-numericRoute.actions({ params: { count: 1, published: true } });
+numericRoute.actions({ params: { count: 1, published: true }, secrets: {} });
 // @ts-expect-error missing required count param
-numericRoute.actions({ params: { published: true } });
+numericRoute.actions({ params: { published: true }, secrets: {} });
 
 const unknownRoute = defineRoute({
   name: "unknown",
@@ -77,7 +77,7 @@ const unknownRoute = defineRoute({
   }),
 });
 
-const _unknownValue: Promisable<Result> = unknownRoute.actions({ params: { custom: true } });
+const _unknownValue: Promisable<Result> = unknownRoute.actions({ params: { custom: true }, secrets: {} });
 
 const withRestArgs = defineRoute({
   name: "with-rest",
@@ -97,7 +97,7 @@ const withRestArgs = defineRoute({
 });
 
 const _withRestAssignment: (
-  ctx: { params: { image: string } },
+  ctx: { params: { image: string }; secrets: Record<string, never> },
   limit: number,
   verbose?: boolean,
 ) => Promisable<Result> = withRestArgs.actions;
@@ -113,6 +113,67 @@ const noParamsRoute = defineRoute({
 
 type NoParamsCtx = Parameters<typeof noParamsRoute.actions>[0];
 type _noParamsCtxParams = Expect<IsEqual<NoParamsCtx["params"], Record<string, never>>>;
+// secrets should be empty record when no secrets are defined
+type _noParamsCtxSecretsEmpty = ExpectFalse<IsAny<NoParamsCtx["secrets"]>>;
+
+const withSecretsRoute = defineRoute({
+  name: "with-secrets",
+  params: {
+    image: {
+      type: "string" as const,
+      required: true,
+    },
+  },
+  secrets: {
+    apiKey: {
+      name: "API Key",
+      required: true,
+      description: "API key for authentication",
+    },
+    token: {
+      name: "Token",
+      description: "Optional token",
+    },
+  },
+  actions: async (ctx) => {
+    const imageValue: string = ctx.params.image;
+    const apiKey: string = ctx.secrets.apiKey;
+    const token: string | undefined = ctx.secrets.token;
+    return {
+      feed: { title: "Test Feed" },
+      items: [{ id: imageValue, contentText: `${imageValue}-${apiKey}-${token ?? "no-token"}` }],
+    };
+  },
+});
+
+type WithSecretsCtx = Parameters<typeof withSecretsRoute.actions>[0];
+type _withSecretsCtxApiKey = Expect<IsEqual<WithSecretsCtx["secrets"]["apiKey"], string>>;
+type _withSecretsCtxToken = Expect<IsEqual<WithSecretsCtx["secrets"]["token"], string | undefined>>;
+const _withSecretsMissing: WithSecretsCtx = {
+  params: { image: "test" },
+  secrets: { apiKey: "test", token: undefined },
+};
+
+const secretsOnlyRoute = defineRoute({
+  name: "secrets-only",
+  secrets: {
+    password: {
+      name: "Password",
+      required: true,
+    },
+  },
+  actions: async (ctx) => {
+    const password: string = ctx.secrets.password;
+    return {
+      feed: { title: "Test Feed" },
+      items: [{ id: "1", contentText: password }],
+    };
+  },
+});
+
+type SecretsOnlyCtx = Parameters<typeof secretsOnlyRoute.actions>[0];
+type _secretsOnlyCtxParams = Expect<IsEqual<SecretsOnlyCtx["params"], Record<string, never>>>;
+type _secretsOnlyCtxPassword = Expect<IsEqual<SecretsOnlyCtx["secrets"]["password"], string>>;
 
 // @ts-expect-error Only known route keys are allowed
 defineRoute({

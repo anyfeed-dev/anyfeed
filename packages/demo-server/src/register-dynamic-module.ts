@@ -4,6 +4,7 @@ import type { Hono } from "hono";
 
 export type RegisterOptions = {
   path?: string;
+  secrets?: Record<string, string>;
 };
 
 type ParseParamResult = { success: true; value: string | number | boolean } | { success: false; error: string };
@@ -181,12 +182,29 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
       }
     }
 
+    // Process secrets from RegisterOptions
+    const routeSecrets = route.secrets ?? {};
+    const providedSecrets = options?.secrets ?? {};
+    const resolvedSecrets: Record<string, string> = {};
+    const secretErrors: string[] = [];
+
+    for (const [secretName, secretDef] of Object.entries(routeSecrets)) {
+      const providedValue = providedSecrets[secretName];
+      if (providedValue === undefined) {
+        if (secretDef?.required) {
+          secretErrors.push(`Required secret ${secretDef.name || secretName} is not provided in RegisterOptions`);
+        }
+      } else {
+        resolvedSecrets[secretName] = providedValue;
+      }
+    }
+
     // Return 400 if there are errors
-    if (errors.length > 0) {
+    if (errors.length > 0 || secretErrors.length > 0) {
       return c.json(
         {
-          error: "Parameter validation failed",
-          details: errors,
+          error: "Validation failed",
+          details: [...errors, ...secretErrors],
         },
         400,
       );
@@ -198,7 +216,12 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
     const feedUrl = new URL(c.req.url).href;
     // Call actions function
     try {
-      const result = await execute(route, { params: resolvedParams, format, feedUrl });
+      const result = await execute(route, {
+        params: resolvedParams,
+        secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
+        format,
+        feedUrl,
+      });
       // Handle different result types:
       // type: "jsonfeed" -> jsonfeed format (return JSON)
       // type: "atom" -> atom format (return XML)

@@ -11,6 +11,12 @@ type RouteParamDefinition = {
   placeholder?: string;
 };
 
+type RouteSecretDefinition = {
+  name?: string;
+  required?: boolean;
+  description?: string;
+};
+
 type ResolveParamValue<Param extends RouteParamDefinition> = Param["type"] extends "string"
   ? string
   : Param["type"] extends "number"
@@ -38,11 +44,32 @@ type ResolvedParams<Params> = [Params] extends [Record<string, RouteParamDefinit
       >
   : Record<string, never>;
 
-type RouteActionContext<Params> = {
+type RequiredSecretKeys<Secrets extends Record<string, RouteSecretDefinition>> = {
+  [Key in keyof Secrets]-?: Secrets[Key] extends { required: true } ? Key : never;
+}[keyof Secrets];
+
+type OptionalSecretKeys<Secrets extends Record<string, RouteSecretDefinition>> = Exclude<
+  keyof Secrets,
+  RequiredSecretKeys<Secrets>
+>;
+
+type ResolvedSecrets<Secrets> = [Secrets] extends [Record<string, RouteSecretDefinition>]
+  ? keyof Secrets extends never
+    ? Record<string, never>
+    : Simplify<
+        { [Key in RequiredSecretKeys<Secrets>]: string } & {
+          [Key in OptionalSecretKeys<Secrets>]?: string;
+        }
+      >
+  : Record<string, never>;
+
+type RouteActionContext<Params, Secrets = Record<string, never>> = {
   params: ResolvedParams<Params>;
+  secrets: ResolvedSecrets<Secrets>;
 };
 
 type RouteParamsMap = Record<string, RouteParamDefinition>;
+type RouteSecretsMap = Record<string, RouteSecretDefinition>;
 
 /**
  * Result type
@@ -61,7 +88,7 @@ type RouteDefinitionRest = {
   suggestRoutePath?: string;
 };
 
-type AllowedRouteKey = keyof RouteDefinitionRest | "params" | "actions" | "suggestRoutePath";
+type AllowedRouteKey = keyof RouteDefinitionRest | "params" | "secrets" | "actions" | "suggestRoutePath";
 
 type EnforceAllowedKeys<T> = Simplify<
   T & {
@@ -69,32 +96,48 @@ type EnforceAllowedKeys<T> = Simplify<
   }
 >;
 
-type RouteDefinitionWithParams<Params extends RouteParamsMap, RestArgs extends unknown[]> = Simplify<
+type RouteDefinitionWithParams<
+  Params extends RouteParamsMap,
+  Secrets extends RouteSecretsMap | undefined,
+  RestArgs extends unknown[],
+> = Simplify<
   EnforceAllowedKeys<
     RouteDefinitionRest & {
       params: Params;
-      actions: (ctx: RouteActionContext<Params>, ...args: RestArgs) => Promisable<Result>;
+      secrets?: Secrets;
+      actions: (
+        ctx: RouteActionContext<Params, Secrets extends undefined ? Record<string, never> : Secrets>,
+        ...args: RestArgs
+      ) => Promisable<Result>;
     }
   >
 >;
 
-type RouteDefinitionWithoutParams<RestArgs extends unknown[]> = Simplify<
+type RouteDefinitionWithoutParams<Secrets extends RouteSecretsMap | undefined, RestArgs extends unknown[]> = Simplify<
   EnforceAllowedKeys<
     RouteDefinitionRest & {
       params?: undefined;
-      actions: (ctx: RouteActionContext<undefined>, ...args: RestArgs) => Promisable<Result>;
+      secrets?: Secrets;
+      actions: (
+        ctx: RouteActionContext<undefined, Secrets extends undefined ? Record<string, never> : Secrets>,
+        ...args: RestArgs
+      ) => Promisable<Result>;
     }
   >
 >;
 
 export function defineRoute<
   const Params extends Record<string, RouteParamDefinition>,
+  const Secrets extends Record<string, RouteSecretDefinition> | undefined,
   const RestArgs extends unknown[],
->(definition: RouteDefinitionWithParams<Params, RestArgs>): RouteDefinitionWithParams<Params, RestArgs>;
+>(
+  definition: RouteDefinitionWithParams<Params, Secrets, RestArgs>,
+): RouteDefinitionWithParams<Params, Secrets, RestArgs>;
 
-export function defineRoute<const RestArgs extends unknown[]>(
-  definition: RouteDefinitionWithoutParams<RestArgs>,
-): RouteDefinitionWithoutParams<RestArgs>;
+export function defineRoute<
+  const Secrets extends Record<string, RouteSecretDefinition> | undefined,
+  const RestArgs extends unknown[],
+>(definition: RouteDefinitionWithoutParams<Secrets, RestArgs>): RouteDefinitionWithoutParams<Secrets, RestArgs>;
 
 export function defineRoute(definition: unknown) {
   return definition;
@@ -110,8 +153,9 @@ export type AnyRouteDefinition = {
   url?: string;
   suggestRoutePath?: string;
   params?: Record<string, RouteParamDefinition>;
+  secrets?: Record<string, RouteSecretDefinition>;
   // biome-ignore lint/suspicious/noExplicitAny: needed for compatibility with any route
   actions: (...args: any[]) => Promisable<Result>;
 };
 
-export type { RouteActionContext, RouteParamDefinition };
+export type { RouteActionContext, RouteParamDefinition, RouteSecretDefinition };

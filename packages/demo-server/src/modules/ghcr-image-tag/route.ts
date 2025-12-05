@@ -23,118 +23,104 @@ export default defineRoute({
       placeholder: "amd64 / arm64",
     },
   },
+  secrets: {
+    token: {
+      name: "GitHub API Token",
+      required: true,
+    },
+  },
   url: "https://github.com/",
   suggestRoutePath: "/ghcr/tag/:owner/:image",
   actions: async (ctx) => {
     const { owner, image, arch } = ctx.params;
+    const { token } = ctx.secrets;
 
-    const homePageUrl = `https://github.com/${owner}?tab=packages`;
     const imageFullName = `${owner}/${image}`;
     const imageAPIName = image;
 
-    // 尝试先获取组织包，如果失败则尝试用户包
-    let versions: z.infer<typeof VersionsSchema>;
-    try {
-      versions = VersionsSchema.parse(
-        await ofetch(`https://api.github.com/orgs/${owner}/packages/container/${imageAPIName}/versions`, {
-          headers: {
-            Accept: "application/vnd.github+json",
-          },
-        }),
-      );
-    } catch {
-      // 如果组织包不存在，尝试用户包
-      try {
-        versions = VersionsSchema.parse(
-          await ofetch(`https://api.github.com/users/${owner}/packages/container/${imageAPIName}/versions`, {
-            headers: {
-              Accept: "application/vnd.github+json",
-            },
-          }),
-        );
-      } catch {
-        // 如果都失败，抛出更清晰的错误
-        throw new Error(
-          `Failed to fetch package versions for ${imageFullName}. Make sure the package exists and is accessible.`,
-        );
-      }
-    }
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+    };
 
-    // 获取包元数据（用于描述）
-    let description = "";
+    // Fetch package metadata first to determine whether to use orgs or users route
+    let homePageUrl: string;
+    let routeType: "orgs" | "users";
     try {
       const metadata = MetadataSchema.parse(
         await ofetch(`https://api.github.com/orgs/${owner}/packages/container/${imageAPIName}`, {
-          headers: {
-            Accept: "application/vnd.github+json",
-          },
+          headers,
         }),
       );
-      description = metadata.description || "";
+      homePageUrl = metadata.html_url;
+      routeType = "orgs";
     } catch {
       try {
         const metadata = MetadataSchema.parse(
           await ofetch(`https://api.github.com/users/${owner}/packages/container/${imageAPIName}`, {
-            headers: {
-              Accept: "application/vnd.github+json",
-            },
+            headers,
           }),
         );
-        description = metadata.description || "";
+        homePageUrl = metadata.html_url;
+        routeType = "users";
       } catch {
-        // 如果获取元数据失败，使用默认描述
-        description = `Container image ${imageFullName} on GitHub Container Registry`;
+        throw new Error(
+          `Failed to fetch package metadata for ${imageFullName}. Make sure the package exists and is accessible.`,
+        );
       }
     }
 
-    const items = versions.map((version) => {
-      const tags = version.metadata?.container?.tags || [version.name];
-      const tagName = tags[0] || version.name;
-      const tagUrl =
-        version.package_html_url || `https://github.com/${owner}?tab=packages&package_name=${imageAPIName}`;
+    // Fetch versions list using the determined route type
+    const versions = VersionsSchema.parse(
+      await ofetch(
+        `https://api.github.com/${routeType}/${owner}/packages/container/${imageAPIName}/versions?per_page=100`,
+        {
+          headers,
+        },
+      ),
+    );
 
-      const contentParts: string[] = [
-        `<p><strong>Tag:</strong> ${tagName}</p>`,
-        `<p><strong>Version ID:</strong> ${version.id}</p>`,
-        `<p><strong>Status:</strong> ${version.package_html_url ? "Published" : "Unknown"}</p>`,
-      ];
+    // Filter versions that have tags and create an item for each tag
+    const items = versions
+      .filter((version) => version.metadata?.container?.tags && version.metadata.container.tags.length > 0)
+      .flatMap((version) => {
+        const tags = version.metadata!.container!.tags!;
 
-      const textParts: string[] = [
-        `Tag: ${tagName}`,
-        `Version ID: ${version.id}`,
-        `Status: ${version.package_html_url ? "Published" : "Unknown"}`,
-      ];
+        return tags.map((tagName) => {
+          const contentParts: string[] = [
+            `<p><strong>Tag:</strong> ${tagName}</p>`,
+            `<p><strong>Version ID:</strong> ${version.id}</p>`,
+          ];
 
-      if (tags.length > 1) {
-        contentParts.push(`<p><strong>All Tags:</strong> ${tags.join(", ")}</p>`);
-        textParts.push(`All Tags: ${tags.join(", ")}`);
-      }
+          const textParts: string[] = [`Tag: ${tagName}`, `Version ID: ${version.id}`];
 
-      if (version.created_at) {
-        contentParts.push(`<p><strong>Created:</strong> ${new Date(version.created_at).toLocaleString()}</p>`);
-        textParts.push(`Created: ${new Date(version.created_at).toLocaleString()}`);
-      }
+          if (version.created_at) {
+            contentParts.push(`<p><strong>Created:</strong> ${new Date(version.created_at).toLocaleString()}</p>`);
+            textParts.push(`Created: ${new Date(version.created_at).toLocaleString()}`);
+          }
 
-      if (version.updated_at) {
-        contentParts.push(`<p><strong>Updated:</strong> ${new Date(version.updated_at).toLocaleString()}</p>`);
-        textParts.push(`Updated: ${new Date(version.updated_at).toLocaleString()}`);
-      }
+          if (version.updated_at) {
+            contentParts.push(`<p><strong>Updated:</strong> ${new Date(version.updated_at).toLocaleString()}</p>`);
+            textParts.push(`Updated: ${new Date(version.updated_at).toLocaleString()}`);
+          }
 
-      return {
-        id: version.id.toString(),
-        title: tagName,
-        url: tagUrl,
-        contentHtml: contentParts.join(""),
-        contentText: textParts.join("\n"),
-        datePublished: version.created_at ? new Date(version.created_at) : new Date(),
-        dateModified: version.updated_at ? new Date(version.updated_at) : new Date(),
-      };
-    });
+          const url = version.html_url + "?tag=" + tagName;
+
+          return {
+            id: `${version.id}-${encodeURIComponent(tagName)}`,
+            title: tagName,
+            url,
+            contentHtml: contentParts.join(""),
+            contentText: textParts.join("\n"),
+            datePublished: version.created_at ? new Date(version.created_at) : new Date(),
+            dateModified: version.updated_at ? new Date(version.updated_at) : new Date(),
+          };
+        });
+      });
 
     return {
       feed: {
         title: `ghcr.io/${imageFullName} tags${arch ? ` (${arch})` : ""}`,
-        description,
         homePageUrl,
       },
       items,
@@ -143,7 +129,7 @@ export default defineRoute({
 });
 
 const MetadataSchema = z.object({
-  description: z.string().nullable().optional(),
+  html_url: z.string(),
 });
 
 const VersionsSchema = z.array(
@@ -151,7 +137,6 @@ const VersionsSchema = z.array(
     id: z.number(),
     name: z.string(),
     url: z.string(),
-    package_html_url: z.string(),
     created_at: z.string(),
     updated_at: z.string(),
     html_url: z.string(),

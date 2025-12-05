@@ -28,6 +28,9 @@ const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
   });
   register(ghcrImageTagRoute, {
     path: ghcrImageTagRoute.suggestRoutePath,
+    secrets: {
+      token: process.env.GITHUB_TOKEN!,
+    },
   });
 });
 
