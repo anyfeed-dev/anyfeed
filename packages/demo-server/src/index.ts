@@ -1,22 +1,24 @@
-import { Elysia } from "elysia";
+import { Hono } from "hono";
 import dockerImageTagRoute from "./modules/docker-image-tag/route";
 import { printRegisteredRoutes } from "./print";
-import { loadRoutesFromDynamicModules } from "./register-dynamic-module";
+import { getPathForRouteMatching, loadRoutesFromDynamicModules } from "./register-dynamic-module";
 
 const PORT = Number.parseInt(process.env.PORT ?? "3000", 10);
 
-const app = new Elysia()
-  .get("/", () => {
-    return {
+const app = new Hono({
+  getPath: (req) => getPathForRouteMatching(req),
+})
+  .get("/", (c) => {
+    return c.json({
       message: "Anyfeed Demo Server",
       version: "0.1.0",
-    };
+    });
   })
-  .get("/health", () => {
-    return {
+  .get("/health", (c) => {
+    return c.json({
       status: "ok",
       timestamp: new Date().toISOString(),
-    };
+    });
   });
 
 const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
@@ -25,7 +27,10 @@ const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
   });
 });
 
-app.listen(PORT);
+Bun.serve({
+  port: PORT,
+  fetch: app.fetch,
+});
 
-console.log(`🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`);
+console.log(`🚀 Hono server is running at http://localhost:${PORT}`);
 printRegisteredRoutes(registeredRoutes);
