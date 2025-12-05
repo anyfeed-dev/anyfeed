@@ -23,7 +23,7 @@ const app = new Hono({
 
 const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
   register(dockerImageTagRoute, {
-    path: "/docker/:image",
+    path: dockerImageTagRoute.suggestRoutePath,
   });
 });
 

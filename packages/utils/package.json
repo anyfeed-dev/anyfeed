@@ -23,6 +23,7 @@
     "@types/bun": "latest"
   },
   "peerDependencies": {
+    "ofetch": "^1.5.1",
     "typescript": "^5"
   }
 }

@@ -1,33 +1,129 @@
 import { defineRoute } from "@anyfeed/platform";
+import { ofetch, z } from "@anyfeed/utils";
 
 export default defineRoute({
-  name: "New tag for image on Docker Hub",
+  name: "Latest tags for image on Docker Hub",
   params: {
+    owner: {
+      name: "Image owner",
+      type: "string",
+      required: true,
+      description: "For official images, use `_` or `library` as owner.",
+    },
     image: {
       name: "Image name",
-      type: "string", // 可选：string, number, boolean
-      required: true, // 默认 false
-      // 可选：description, placeholder
+      type: "string",
+      required: true,
     },
     arch: {
       name: "Architecture",
       type: "string",
-      description: "The architecture of the image; default: linux/amd64",
-      placeholder: "linux/amd64",
+      description: "The architecture of the image; default: all architectures",
+      placeholder: "amd64 / arm64",
     },
   },
   url: "https://hub.docker.com/",
-  suggestRoutePath: "/docker/:image",
+  suggestRoutePath: "/dockerhub/tag/:owner/:image",
   actions: async (ctx) => {
-    console.log("image", ctx.params.image);
-    console.log("arch", ctx.params.arch);
+    const { owner, image, arch } = ctx.params;
 
-    // TODO
+    const isOfficial = owner === "_" || owner === "library";
+
+    const homePageUrl = isOfficial ? `https://hub.docker.com/_/${image}` : `https://hub.docker.com/r/${owner}/${image}`;
+
+    const imageFullName = isOfficial ? image : `${owner}/${image}`;
+    const imageAPIName = isOfficial ? `library/${image}` : `${owner}/${image}`;
+
+    const metadata = MetadataSchema.parse(await ofetch(`https://hub.docker.com/v2/repositories/${imageAPIName}`));
+    const tags = TagsSchema.parse(
+      await ofetch(`https://hub.docker.com/v2/repositories/${imageAPIName}/tags?page_size=100`),
+    );
+
+    const items = tags.results
+      .filter((tag) => {
+        // 如果指定了架构，过滤出包含该架构的 tags
+        if (arch) {
+          return tag.images.some((img) => img.architecture === arch);
+        }
+        return true;
+      })
+      .map((tag) => {
+        const tagUrl = `https://hub.docker.com/layers/${imageAPIName}/${tag.name}`;
+        const archImages = arch ? tag.images.filter((img) => img.architecture === arch) : tag.images;
+
+        const contentParts: string[] = [
+          `<p><strong>Tag:</strong> ${tag.name}</p>`,
+          `<p><strong>Status:</strong> ${tag.tag_status}</p>`,
+          `<p><strong>Media Type:</strong> ${tag.media_type}</p>`,
+          `<p><strong>Full Size:</strong> ${(tag.full_size / 1024 / 1024).toFixed(2)} MB</p>`,
+        ];
+
+        const textParts: string[] = [
+          `Tag: ${tag.name}`,
+          `Status: ${tag.tag_status}`,
+          `Media Type: ${tag.media_type}`,
+          `Full Size: ${(tag.full_size / 1024 / 1024).toFixed(2)} MB`,
+        ];
+
+        if (archImages.length > 0) {
+          contentParts.push(`<p><strong>Images (${archImages.length}):</strong></p><ul>`);
+          textParts.push(`\nImages (${archImages.length}):`);
+          for (const img of archImages) {
+            const imgInfo = `${img.os}/${img.architecture} - ${(img.size / 1024 / 1024).toFixed(2)} MB (Status: ${img.status})`;
+            contentParts.push(`<li>${imgInfo}</li>`);
+            textParts.push(`  - ${imgInfo}`);
+          }
+          contentParts.push("</ul>");
+        }
+
+        return {
+          id: tag.id.toString(),
+          title: tag.name,
+          url: tagUrl,
+          contentHtml: contentParts.join(""),
+          contentText: textParts.join("\n"),
+          datePublished: new Date(tag.tag_last_pushed),
+          dateModified: new Date(tag.last_updated),
+          tags: archImages.map((img) => `${img.os}/${img.architecture}`),
+        };
+      });
+
     return {
       feed: {
-        title: "Docker Image Tag",
+        title: `${imageFullName} tags${arch ? ` (${arch})` : ""}`,
+        description: metadata.description,
+        homePageUrl,
       },
-      items: [],
+      items,
     };
   },
+});
+
+const MetadataSchema = z.object({
+  description: z.string(),
+});
+const TagsSchema = z.object({
+  results: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      tag_status: z.string(),
+      digest: z.string(),
+      media_type: z.string(),
+      last_updated: z.iso.datetime(),
+      tag_last_pushed: z.iso.datetime(),
+      full_size: z.number(),
+      images: z.array(
+        z.object({
+          digest: z.string(),
+          os: z.string(),
+          architecture: z.string(),
+          size: z.number(),
+          status: z.string(),
+          last_pulled: z.iso.datetime(),
+          last_pushed: z.iso.datetime(),
+        }),
+      ),
+    }),
+  ),
 });
