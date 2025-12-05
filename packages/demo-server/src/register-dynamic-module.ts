@@ -197,12 +197,23 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
     // Call actions function
     try {
       const result = await execute(route, { params: resolvedParams, format });
-      // Hono can handle Response objects directly
-      if (result instanceof Response) {
-        return result;
+      // Handle different result types:
+      // type: "jsonfeed" -> jsonfeed format (return JSON)
+      // type: "atom" -> atom format (return XML)
+      if (result.type === "jsonfeed") {
+        // jsonfeed format: Return JSON object with application/feed+json MIME type
+        return c.text(JSON.stringify(result.jsonfeed), 200, {
+          "Content-Type": "application/feed+json; charset=utf-8",
+        });
       }
-      // Result is a Result object (with feed and items), serialize as JSON
-      return c.json(result);
+      if (result.type === "atom") {
+        // atom format: Return XML string with appropriate content type
+        return c.text(result.atom, 200, {
+          "Content-Type": "application/atom+xml; charset=utf-8",
+        });
+      }
+      // Fallback (should not happen)
+      return c.json(result, 500);
     } catch (error) {
       console.error(`Route ${route.name} execution failed:`, error);
       return c.json(
