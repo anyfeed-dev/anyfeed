@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import dockerImageTagRoute from "./modules/dockerhub-image-tag/route";
 import ghcrImageTagRoute from "./modules/ghcr-image-tag/route";
+import githubCommitRoute from "./modules/github-commit/route";
 import githubReleaseRoute from "./modules/github-release/route";
 import githubTagRoute from "./modules/github-tag/route";
 import { printRegisteredRoutes } from "./print";
@@ -40,6 +41,10 @@ const registeredRoutes = loadRoutesFromDynamicModules(app, (register) => {
   });
   register(githubTagRoute, {
     path: githubTagRoute.suggestRoutePath,
+    ...(process.env.GITHUB_TOKEN && { secrets: { token: process.env.GITHUB_TOKEN } }),
+  });
+  register(githubCommitRoute, {
+    path: githubCommitRoute.suggestRoutePath,
     ...(process.env.GITHUB_TOKEN && { secrets: { token: process.env.GITHUB_TOKEN } }),
   });
 });
