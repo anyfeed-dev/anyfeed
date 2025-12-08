@@ -2,7 +2,15 @@ import { Engine, type Format } from "@anyfeed/engine";
 import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import type { Hono } from "hono";
 
-const engine = new Engine();
+const engine = new Engine(
+  process.env.CACHE_REDIS_URI
+    ? {
+        cache: {
+          client: new Bun.RedisClient(process.env.CACHE_REDIS_URI),
+        },
+      }
+    : undefined,
+);
 
 export type RegisterOptions = {
   path?: string;
