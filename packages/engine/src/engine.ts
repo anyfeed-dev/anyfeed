@@ -46,6 +46,7 @@ export class Engine {
       secrets?: Record<string, string>;
       format: Format;
       feedUrl: string;
+      routeId: string;
     },
   ): Promise<ExecuteResult> {
     const result = await this._executeWithCache(route, options);
@@ -63,13 +64,14 @@ export class Engine {
       params: Record<string, unknown>;
       secrets?: Record<string, string>;
       format: Format;
+      routeId: string;
     },
   ): Promise<Result> {
     if (!this.cache) {
       return this._execute(route, options);
     }
 
-    const cacheKey = this.generateCacheKey(route, options);
+    const cacheKey = this.generateCacheKey(options);
 
     // Try to get from cache
     const cached = await this.cache.client.get(cacheKey);
@@ -85,13 +87,10 @@ export class Engine {
     return result;
   }
 
-  private generateCacheKey(
-    route: AnyRouteDefinition,
-    options: { params: Record<string, unknown>; format: Format },
-  ): string {
+  private generateCacheKey(options: { params: Record<string, unknown>; format: Format; routeId: string }): string {
     const prefix = this.cache?.keyPrefix ?? "anyfeed:";
     const paramsHash = hashObject(options.params);
-    return `${prefix}${route.name}:${options.format}:${paramsHash}`;
+    return `${prefix}${options.routeId}:${options.format}:${paramsHash}`;
   }
 
   private async _execute(

@@ -14,6 +14,8 @@ const engine = new Engine(
 );
 
 export type RegisterOptions = {
+  /** Unique identifier for this route registration */
+  id: string;
   path?: string;
   secrets?: Record<string, string>;
 };
@@ -126,8 +128,9 @@ export function getFormatFromRequest(req: Request): Format {
   return extractFormatFromPath(pathname);
 }
 
-function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterOptions): void {
+function registerRoute(app: Hono, route: AnyRouteDefinition, options: RegisterOptions): void {
   const basePath = resolveRoutePath(route, options);
+  const routeId = options.id;
   const pathParams = extractPathParams(basePath);
   const routeParams = route.params ?? {};
 
@@ -232,6 +235,7 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
         secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
         format,
         feedUrl,
+        routeId,
       });
       // Handle different result types:
       // type: "jsonfeed" -> jsonfeed format (return JSON)
@@ -263,9 +267,10 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
   });
 }
 
-type RegisterFunction = (route: AnyRouteDefinition, options?: RegisterOptions) => void;
+type RegisterFunction = (route: AnyRouteDefinition, options: RegisterOptions) => void;
 
 export type RegisteredRouteInfo = {
+  id: string;
   name: string;
   path: string;
   description?: string;
@@ -283,6 +288,7 @@ export function loadRoutesFromDynamicModules(
     const path = resolveRoutePath(route, options);
     registerRoute(app, route, options);
     registeredRoutes.push({
+      id: options.id,
       name: route.name,
       path,
       description: route.description,
