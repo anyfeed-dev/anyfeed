@@ -1,5 +1,6 @@
 import type { AnyRouteDefinition, Result } from "@anyfeed/platform";
-import type { JsonValue } from "type-fest";
+import type { Jsonify, JsonValue } from "type-fest";
+import { deserialize } from "./cache";
 import { convertToAtomFeed } from "./convert-atom";
 import { convertToJsonfeed } from "./convert-jsonfeed";
 import { hashObject } from "./hash";
@@ -73,7 +74,7 @@ export class Engine {
     // Try to get from cache
     const cached = await this.cache.client.get(cacheKey);
     if (cached) {
-      return JSON.parse(cached);
+      return deserialize(JSON.parse(cached) as Jsonify<Result>);
     }
 
     // Execute and cache
