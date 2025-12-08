@@ -7,6 +7,7 @@ const engine = new Engine(
     ? {
         cache: {
           client: new Bun.RedisClient(process.env.CACHE_REDIS_URI),
+          ttl: process.env.CACHE_EXPIRE ? Number(process.env.CACHE_EXPIRE) : undefined,
         },
       }
     : undefined,
