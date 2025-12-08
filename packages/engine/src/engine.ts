@@ -14,25 +14,39 @@ export type ExecuteResult =
   | { type: "jsonfeed"; jsonfeed: JsonValue } // jsonfeed format
   | { type: "atom"; atom: string }; // atom format
 
-export async function execute(
-  route: AnyRouteDefinition,
-  options: {
-    params: Record<string, unknown>;
-    secrets?: Record<string, string>;
-    format: Format;
-    feedUrl: string;
-  },
-): Promise<ExecuteResult> {
-  const result: Result = await route.actions({
-    params: options.params,
-    secrets: options.secrets ?? {},
-  });
+export class Engine {
+  async execute(
+    route: AnyRouteDefinition,
+    options: {
+      params: Record<string, unknown>;
+      secrets?: Record<string, string>;
+      format: Format;
+      feedUrl: string;
+    },
+  ): Promise<ExecuteResult> {
+    return this._execute(route, options);
+  }
 
-  const extra = { feedUrl: options.feedUrl };
+  private async _execute(
+    route: AnyRouteDefinition,
+    options: {
+      params: Record<string, unknown>;
+      secrets?: Record<string, string>;
+      format: Format;
+      feedUrl: string;
+    },
+  ): Promise<ExecuteResult> {
+    const result: Result = await route.actions({
+      params: options.params,
+      secrets: options.secrets ?? {},
+    });
 
-  if (options.format === "jsonfeed") {
-    return { type: "jsonfeed", jsonfeed: convertToJsonfeed(result, extra) };
-  } else {
-    return { type: "atom", atom: convertToAtomFeed(result, extra) };
+    const extra = { feedUrl: options.feedUrl };
+
+    if (options.format === "jsonfeed") {
+      return { type: "jsonfeed", jsonfeed: convertToJsonfeed(result, extra) };
+    } else {
+      return { type: "atom", atom: convertToAtomFeed(result, extra) };
+    }
   }
 }

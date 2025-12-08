@@ -1,6 +1,8 @@
-import { execute, type Format } from "@anyfeed/engine";
+import { Engine, type Format } from "@anyfeed/engine";
 import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import type { Hono } from "hono";
+
+const engine = new Engine();
 
 export type RegisterOptions = {
   path?: string;
@@ -216,7 +218,7 @@ function registerRoute(app: Hono, route: AnyRouteDefinition, options?: RegisterO
     const feedUrl = new URL(c.req.url).href;
     // Call actions function
     try {
-      const result = await execute(route, {
+      const result = await engine.execute(route, {
         params: resolvedParams,
         secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
         format,
