@@ -18,7 +18,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "hono": "^4.0.0"
+    "@anyfeed/server": "workspace:*"
   },
   "private": true,
   "devDependencies": {
