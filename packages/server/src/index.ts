@@ -13,9 +13,8 @@ export type RegisterOptions = {
 
 export type RegisteredRouteInfo = {
   id: string;
-  name: string;
   path: string;
-  description?: string;
+  route: AnyRouteDefinition;
 };
 
 export type ServerOptions = {
@@ -158,6 +157,23 @@ export class Server {
         timestamp: new Date().toISOString(),
       });
     });
+
+    this.app.get("/_/modules", (c) => {
+      return c.json({
+        modules: this.registeredRoutes.map((r) => ({
+          id: r.id,
+          path: r.path,
+          route: {
+            name: r.route.name,
+            description: r.route.description,
+            url: r.route.url,
+            suggestRoutePath: r.route.suggestRoutePath,
+            params: r.route.params,
+            secrets: r.route.secrets,
+          },
+        })),
+      });
+    });
   }
 
   /**
@@ -293,9 +309,8 @@ export class Server {
 
     this.registeredRoutes.push({
       id: routeId,
-      name: route.name,
       path: basePath,
-      description: route.description,
+      route,
     });
 
     return this;
@@ -333,12 +348,13 @@ export class Server {
       return;
     }
 
-    console.log("\n📋 Registered Routes:");
+    console.log("\n📋 Registered Modules:");
 
     // Calculate column widths
-    const nameWidth = Math.max("Route Name".length, ...routes.map((r) => r.name.length));
+    const idWidth = Math.max("ID".length, ...routes.map((r) => r.id.length));
+    const nameWidth = Math.max("Name".length, ...routes.map((r) => r.route.name.length));
     const pathWidth = Math.max("Path".length, ...routes.map((r) => r.path.length));
-    const descWidth = Math.max("Description".length, ...routes.map((r) => (r.description || "-").length));
+    const descWidth = Math.max("Description".length, ...routes.map((r) => (r.route.description || "-").length));
 
     // Table border characters
     const h = "─";
@@ -354,13 +370,23 @@ export class Server {
     const mm = "┼";
 
     const hLine = (left: string, middle: string, right: string) =>
-      left + h.repeat(nameWidth + 2) + middle + h.repeat(pathWidth + 2) + middle + h.repeat(descWidth + 2) + right;
+      left +
+      h.repeat(idWidth + 2) +
+      middle +
+      h.repeat(nameWidth + 2) +
+      middle +
+      h.repeat(pathWidth + 2) +
+      middle +
+      h.repeat(descWidth + 2) +
+      right;
 
     // Header
     console.log(hLine(tl, tm, tr));
     console.log(
       v +
-        " Route Name".padEnd(nameWidth + 2) +
+        " ID".padEnd(idWidth + 2) +
+        v +
+        " Name".padEnd(nameWidth + 2) +
         v +
         " Path".padEnd(pathWidth + 2) +
         v +
@@ -370,14 +396,16 @@ export class Server {
     console.log(hLine(lm, mm, rm));
 
     // Rows
-    for (const route of routes) {
+    for (const r of routes) {
       console.log(
         v +
-          ` ${route.name}`.padEnd(nameWidth + 2) +
+          ` ${r.id}`.padEnd(idWidth + 2) +
           v +
-          ` ${route.path}`.padEnd(pathWidth + 2) +
+          ` ${r.route.name}`.padEnd(nameWidth + 2) +
           v +
-          ` ${route.description || "-"}`.padEnd(descWidth + 2) +
+          ` ${r.path}`.padEnd(pathWidth + 2) +
+          v +
+          ` ${r.route.description || "-"}`.padEnd(descWidth + 2) +
           v,
       );
     }
