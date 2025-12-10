@@ -1,42 +1,20 @@
-import type { AnyRouteDefinition, Result } from "@anyfeed/platform";
-import type { Jsonify, JsonValue } from "type-fest";
-import { deserialize } from "./cache";
-import { convertToAtomFeed } from "./convert-atom";
-import { convertToJsonfeed } from "./convert-jsonfeed";
-import { hashObject } from "./hash";
+import type { AnyRouteDefinition } from "@anyfeed/platform";
+import { Executor, type ExecutorOptions, type RedisCacheConfig } from "./executor";
+import { type Format, Transformer, type TransformResult } from "./transformer";
 
-export type Format = "atom" | "jsonfeed";
+export type { Format, TransformResult, RedisCacheConfig };
 
-/**
- * Execute result types:
- * - type: "jsonfeed" -> jsonfeed format
- * - type: "atom" -> atom format
- */
-export type ExecuteResult =
-  | { type: "jsonfeed"; jsonfeed: JsonValue } // jsonfeed format
-  | { type: "atom"; atom: string }; // atom format
+export type ExecuteResult = TransformResult;
 
-/**
- * Redis cache configuration for Engine
- */
-export type RedisCacheConfig = {
-  /** Bun Redis client instance */
-  client: Bun.RedisClient;
-  /** Cache TTL in seconds (default: 300) */
-  ttl?: number;
-  /** Cache key prefix (default: "anyfeed:") */
-  keyPrefix?: string;
-};
-
-export type EngineOptions = {
-  cache?: RedisCacheConfig;
-};
+export type EngineOptions = ExecutorOptions;
 
 export class Engine {
-  private cache?: RedisCacheConfig;
+  private executor: Executor;
+  private transformer: Transformer;
 
   constructor(options?: EngineOptions) {
-    this.cache = options?.cache;
+    this.executor = new Executor(options);
+    this.transformer = new Transformer();
   }
 
   async execute(
@@ -49,60 +27,12 @@ export class Engine {
       routeId: string;
     },
   ): Promise<ExecuteResult> {
-    const result = await this._executeWithCache(route, options);
-    const extra = { feedUrl: options.feedUrl };
-
-    if (options.format === "jsonfeed") {
-      return { type: "jsonfeed", jsonfeed: convertToJsonfeed(result, extra) };
-    }
-    return { type: "atom", atom: convertToAtomFeed(result, extra) };
-  }
-
-  private async _executeWithCache(
-    route: AnyRouteDefinition,
-    options: {
-      params: Record<string, unknown>;
-      secrets?: Record<string, string>;
-      format: Format;
-      routeId: string;
-    },
-  ): Promise<Result> {
-    if (!this.cache) {
-      return this._execute(route, options);
-    }
-
-    const cacheKey = this.generateCacheKey(options);
-
-    // Try to get from cache
-    const cached = await this.cache.client.get(cacheKey);
-    if (cached) {
-      return deserialize(JSON.parse(cached) as Jsonify<Result>);
-    }
-
-    // Execute and cache
-    const result = await this._execute(route, options);
-    const ttl = this.cache.ttl ?? 300;
-    await this.cache.client.set(cacheKey, JSON.stringify(result), "EX", ttl);
-
-    return result;
-  }
-
-  private generateCacheKey(options: { params: Record<string, unknown>; format: Format; routeId: string }): string {
-    const prefix = this.cache?.keyPrefix ?? "anyfeed:";
-    const paramsHash = hashObject(options.params);
-    return `${prefix}${options.routeId}:${options.format}:${paramsHash}`;
-  }
-
-  private async _execute(
-    route: AnyRouteDefinition,
-    options: {
-      params: Record<string, unknown>;
-      secrets?: Record<string, string>;
-    },
-  ): Promise<Result> {
-    return route.actions({
+    const result = await this.executor.execute(route, {
       params: options.params,
-      secrets: options.secrets ?? {},
+      secrets: options.secrets,
+      format: options.format,
+      routeId: options.routeId,
     });
+    return this.transformer.format(result, options.format, { feedUrl: options.feedUrl });
   }
 }
