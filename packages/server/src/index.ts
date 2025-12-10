@@ -5,15 +5,15 @@ import { Hono } from "hono";
 export type RegisterOptions = {
   /** Unique identifier for this route registration */
   id: string;
-  /** Custom path for the route (overrides suggestRoutePath) */
-  path?: string;
+  /** Custom path(s) for the route (overrides suggestRoutePath) */
+  path?: string | string[];
   /** Secrets to pass to the route */
   secrets?: Record<string, string>;
 };
 
 export type RegisteredRouteInfo = {
   id: string;
-  path: string;
+  paths: string[];
   route: AnyRouteDefinition;
 };
 
@@ -75,14 +75,14 @@ function parseParamValue(value: string | undefined, paramDef: RouteParamDefiniti
   }
 }
 
-function resolveRoutePath(route: AnyRouteDefinition, options?: RegisterOptions): string {
+function resolveRoutePaths(route: AnyRouteDefinition, options?: RegisterOptions): string[] {
   const path = options?.path ?? route.suggestRoutePath;
   if (!path) {
     throw new Error(
       `Route ${route.name} must have either a path in RegisterOptions or suggestRoutePath in route definition`,
     );
   }
-  return path;
+  return Array.isArray(path) ? path : [path];
 }
 
 /**
@@ -135,6 +135,7 @@ export class Server {
   private engine: Engine;
   private port: number;
   private registeredRoutes: RegisteredRouteInfo[] = [];
+  private registeredRouteIds = new Set<string>();
 
   constructor(options?: ServerOptions) {
     this.port = options?.port ?? 3000;
@@ -162,7 +163,7 @@ export class Server {
       return c.json({
         modules: this.registeredRoutes.map((r) => ({
           id: r.id,
-          path: r.path,
+          paths: r.paths,
           route: {
             name: r.route.name,
             description: r.route.description,
@@ -180,138 +181,148 @@ export class Server {
    * Register a route module
    */
   register(route: AnyRouteDefinition, options: RegisterOptions): this {
-    const basePath = resolveRoutePath(route, options);
+    const paths = resolveRoutePaths(route, options);
     const routeId = options.id;
-    const pathParams = extractPathParams(basePath);
+
+    // Check for duplicate id
+    if (this.registeredRouteIds.has(routeId)) {
+      throw new Error(`Route id "${routeId}" is already registered. Use a unique id.`);
+    }
+
     const routeParams = route.params ?? {};
 
-    // Separate path params and query params
-    const pathParamNames = new Set(pathParams);
-    const queryParamNames = Object.keys(routeParams).filter((name) => !pathParamNames.has(name));
+    // Register handler for each path
+    for (const basePath of paths) {
+      const pathParams = extractPathParams(basePath);
 
-    // Register route
-    this.app.get(basePath, async (c) => {
-      const format = getFormatFromRequest(c.req.raw);
+      // Separate path params and query params
+      const pathParamNames = new Set(pathParams);
+      const queryParamNames = Object.keys(routeParams).filter((name) => !pathParamNames.has(name));
 
-      const resolvedParams: Record<string, unknown> = {};
-      const errors: string[] = [];
+      this.app.get(basePath, async (c) => {
+        const format = getFormatFromRequest(c.req.raw);
 
-      const pathParamsFromContext = (c.req.param() ?? {}) as Record<string, string>;
-      const queryParamsFromContext = c.req.query() ?? {};
+        const resolvedParams: Record<string, unknown> = {};
+        const errors: string[] = [];
 
-      // Process path parameters
-      for (const paramName of pathParams) {
-        const paramDef = routeParams[paramName];
-        if (!paramDef) {
-          errors.push(`Path parameter ${paramName} is not defined in route.params`);
-          continue;
-        }
+        const pathParamsFromContext = (c.req.param() ?? {}) as Record<string, string>;
+        const queryParamsFromContext = c.req.query() ?? {};
 
-        const rawValue = pathParamsFromContext[paramName];
-        const parseResult = parseParamValue(rawValue, paramDef);
+        // Process path parameters
+        for (const paramName of pathParams) {
+          const paramDef = routeParams[paramName];
+          if (!paramDef) {
+            errors.push(`Path parameter ${paramName} is not defined in route.params`);
+            continue;
+          }
 
-        if (!parseResult.success) {
-          errors.push(parseResult.error);
-          continue;
-        }
+          const rawValue = pathParamsFromContext[paramName];
+          const parseResult = parseParamValue(rawValue, paramDef);
 
-        resolvedParams[paramName] = parseResult.value;
-      }
+          if (!parseResult.success) {
+            errors.push(parseResult.error);
+            continue;
+          }
 
-      // Process query parameters
-      for (const paramName of queryParamNames) {
-        const paramDef = routeParams[paramName];
-        if (!paramDef) {
-          continue;
-        }
-
-        const rawValue = queryParamsFromContext[paramName];
-        const parseResult = parseParamValue(rawValue, paramDef);
-
-        if (!parseResult.success) {
-          errors.push(parseResult.error);
-          continue;
-        }
-
-        if (rawValue !== undefined || !paramDef.required) {
           resolvedParams[paramName] = parseResult.value;
         }
-      }
 
-      // Check required parameters
-      for (const [paramName, paramDef] of Object.entries(routeParams)) {
-        if (paramDef?.required && resolvedParams[paramName] === undefined) {
-          errors.push(`Required parameter ${paramDef.name || paramName} is not provided`);
-        }
-      }
-
-      // Process secrets from RegisterOptions
-      const routeSecrets = route.secrets ?? {};
-      const providedSecrets = options?.secrets ?? {};
-      const resolvedSecrets: Record<string, string> = {};
-      const secretErrors: string[] = [];
-
-      for (const [secretName, secretDef] of Object.entries(routeSecrets)) {
-        const providedValue = providedSecrets[secretName];
-        if (providedValue === undefined) {
-          if (secretDef?.required) {
-            secretErrors.push(`Required secret ${secretDef.name || secretName} is not provided in RegisterOptions`);
+        // Process query parameters
+        for (const paramName of queryParamNames) {
+          const paramDef = routeParams[paramName];
+          if (!paramDef) {
+            continue;
           }
-        } else {
-          resolvedSecrets[secretName] = providedValue;
+
+          const rawValue = queryParamsFromContext[paramName];
+          const parseResult = parseParamValue(rawValue, paramDef);
+
+          if (!parseResult.success) {
+            errors.push(parseResult.error);
+            continue;
+          }
+
+          if (rawValue !== undefined || !paramDef.required) {
+            resolvedParams[paramName] = parseResult.value;
+          }
         }
-      }
 
-      // Return 400 if there are errors
-      if (errors.length > 0 || secretErrors.length > 0) {
-        return c.json(
-          {
-            error: "Validation failed",
-            details: [...errors, ...secretErrors],
-          },
-          400,
-        );
-      }
+        // Check required parameters
+        for (const [paramName, paramDef] of Object.entries(routeParams)) {
+          if (paramDef?.required && resolvedParams[paramName] === undefined) {
+            errors.push(`Required parameter ${paramDef.name || paramName} is not provided`);
+          }
+        }
 
-      const feedUrl = new URL(c.req.url).href;
+        // Process secrets from RegisterOptions
+        const routeSecrets = route.secrets ?? {};
+        const providedSecrets = options?.secrets ?? {};
+        const resolvedSecrets: Record<string, string> = {};
+        const secretErrors: string[] = [];
 
-      try {
-        const result = await this.engine.execute(route, {
-          params: resolvedParams,
-          secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
-          format,
-          feedUrl,
-          routeId,
-        });
+        for (const [secretName, secretDef] of Object.entries(routeSecrets)) {
+          const providedValue = providedSecrets[secretName];
+          if (providedValue === undefined) {
+            if (secretDef?.required) {
+              secretErrors.push(`Required secret ${secretDef.name || secretName} is not provided in RegisterOptions`);
+            }
+          } else {
+            resolvedSecrets[secretName] = providedValue;
+          }
+        }
 
-        if (result.type === "jsonfeed") {
-          return c.text(JSON.stringify(result.jsonfeed), 200, {
-            "Content-Type": "application/feed+json; charset=utf-8",
+        // Return 400 if there are errors
+        if (errors.length > 0 || secretErrors.length > 0) {
+          return c.json(
+            {
+              error: "Validation failed",
+              details: [...errors, ...secretErrors],
+            },
+            400,
+          );
+        }
+
+        const feedUrl = new URL(c.req.url).href;
+
+        try {
+          const result = await this.engine.execute(route, {
+            params: resolvedParams,
+            secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
+            format,
+            feedUrl,
+            routeId,
           });
+
+          if (result.type === "jsonfeed") {
+            return c.text(JSON.stringify(result.jsonfeed), 200, {
+              "Content-Type": "application/feed+json; charset=utf-8",
+            });
+          }
+          if (result.type === "atom") {
+            return c.text(result.atom, 200, {
+              "Content-Type": "application/atom+xml; charset=utf-8",
+            });
+          }
+          return c.json(result, 500);
+        } catch (error) {
+          console.error(`Route ${route.name} execution failed:`, error);
+          return c.json(
+            {
+              error: "Internal server error",
+              message: error instanceof Error ? error.message : String(error),
+            },
+            500,
+          );
         }
-        if (result.type === "atom") {
-          return c.text(result.atom, 200, {
-            "Content-Type": "application/atom+xml; charset=utf-8",
-          });
-        }
-        return c.json(result, 500);
-      } catch (error) {
-        console.error(`Route ${route.name} execution failed:`, error);
-        return c.json(
-          {
-            error: "Internal server error",
-            message: error instanceof Error ? error.message : String(error),
-          },
-          500,
-        );
-      }
-    });
+      });
+    }
 
     this.registeredRoutes.push({
       id: routeId,
-      path: basePath,
+      paths,
       route,
     });
+    this.registeredRouteIds.add(routeId);
 
     return this;
   }
@@ -353,7 +364,7 @@ export class Server {
     // Calculate column widths
     const idWidth = Math.max("ID".length, ...routes.map((r) => r.id.length));
     const nameWidth = Math.max("Name".length, ...routes.map((r) => r.route.name.length));
-    const pathWidth = Math.max("Path".length, ...routes.map((r) => r.path.length));
+    const pathWidth = Math.max("Path".length, ...routes.flatMap((r) => r.paths.map((p) => p.length)));
     const descWidth = Math.max("Description".length, ...routes.map((r) => (r.route.description || "-").length));
 
     // Table border characters
@@ -395,19 +406,22 @@ export class Server {
     );
     console.log(hLine(lm, mm, rm));
 
-    // Rows
+    // Rows - each path on its own line
     for (const r of routes) {
-      console.log(
-        v +
-          ` ${r.id}`.padEnd(idWidth + 2) +
+      for (let i = 0; i < r.paths.length; i++) {
+        const isFirstRow = i === 0;
+        console.log(
           v +
-          ` ${r.route.name}`.padEnd(nameWidth + 2) +
-          v +
-          ` ${r.path}`.padEnd(pathWidth + 2) +
-          v +
-          ` ${r.route.description || "-"}`.padEnd(descWidth + 2) +
-          v,
-      );
+            ` ${isFirstRow ? r.id : ""}`.padEnd(idWidth + 2) +
+            v +
+            ` ${isFirstRow ? r.route.name : ""}`.padEnd(nameWidth + 2) +
+            v +
+            ` ${r.paths[i]}`.padEnd(pathWidth + 2) +
+            v +
+            ` ${isFirstRow ? r.route.description || "-" : ""}`.padEnd(descWidth + 2) +
+            v,
+        );
+      }
     }
 
     // Footer

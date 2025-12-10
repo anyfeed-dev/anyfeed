@@ -50,11 +50,7 @@ server
   })
   .register(npmVersionRoute, {
     id: "npm-version",
-    path: "/npm/version/:package",
-  })
-  .register(npmVersionRoute, {
-    id: "npm-version-scoped",
-    path: "/npm/version/:org/:package",
+    path: ["/npm/version/:package", "/npm/version/:org/:package"],
   })
   .register(cargoVersionRoute, {
     id: "cargo-version",
