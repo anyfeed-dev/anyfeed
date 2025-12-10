@@ -1,6 +1,8 @@
 import { Engine, type EngineOptions, type Format } from "@anyfeed/engine";
 import type { AnyRouteDefinition, RouteParamDefinition } from "@anyfeed/platform";
 import { Hono } from "hono";
+import { executeAndRespond } from "./execute-handler";
+import { registerInternalRoutes } from "./internal-routes";
 
 export type RegisterOptions = {
   /** Unique identifier for this route registration */
@@ -160,81 +162,11 @@ export class Server {
       });
     });
 
-    this.app.get("/_/modules", (c) => {
-      return c.json({
-        modules: this.registeredRoutes.map((r) => ({
-          id: r.id,
-          paths: r.paths,
-          route: {
-            name: r.route.name,
-            description: r.route.description,
-            url: r.route.url,
-            suggestRoutePath: r.route.suggestRoutePath,
-            params: r.route.params,
-            secrets: r.route.secrets,
-          },
-        })),
-      });
-    });
-
-    this.app.get("/_/request", async (c) => {
-      const id = c.req.query("id");
-      const paramsStr = c.req.query("params");
-      const format = (c.req.query("format") as Format) || "atom";
-
-      if (!id) {
-        return c.json({ error: "Missing required parameter: id" }, 400);
-      }
-
-      // Find registered route by id
-      const registeredRoute = this.registeredRoutes.find((r) => r.id === id);
-      if (!registeredRoute) {
-        return c.json({ error: `Route with id "${id}" not found` }, 404);
-      }
-
-      // Parse params from JSON string
-      let params: Record<string, unknown> = {};
-      if (paramsStr) {
-        try {
-          params = JSON.parse(paramsStr);
-        } catch {
-          return c.json({ error: "Invalid JSON in params parameter" }, 400);
-        }
-      }
-
-      // Build feedUrl for the request
-      const feedUrl = new URL(c.req.url).href;
-
-      try {
-        const result = await this.engine.execute(registeredRoute.route, {
-          params,
-          secrets: registeredRoute.secrets,
-          format,
-          feedUrl,
-          routeId: id,
-        });
-
-        if (result.type === "jsonfeed") {
-          return c.text(JSON.stringify(result.jsonfeed), 200, {
-            "Content-Type": "application/feed+json; charset=utf-8",
-          });
-        }
-        if (result.type === "atom") {
-          return c.text(result.atom, 200, {
-            "Content-Type": "application/atom+xml; charset=utf-8",
-          });
-        }
-        return c.json(result, 500);
-      } catch (error) {
-        console.error(`Route ${registeredRoute.route.name} execution failed:`, error);
-        return c.json(
-          {
-            error: "Internal server error",
-            message: error instanceof Error ? error.message : String(error),
-          },
-          500,
-        );
-      }
+    // Register internal management routes (/_/*)
+    registerInternalRoutes({
+      app: this.app,
+      engine: this.engine,
+      getRegisteredRoutes: () => this.registeredRoutes,
     });
   }
 
@@ -345,36 +277,14 @@ export class Server {
 
         const feedUrl = new URL(c.req.url).href;
 
-        try {
-          const result = await this.engine.execute(route, {
-            params: resolvedParams,
-            secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
-            format,
-            feedUrl,
-            routeId,
-          });
-
-          if (result.type === "jsonfeed") {
-            return c.text(JSON.stringify(result.jsonfeed), 200, {
-              "Content-Type": "application/feed+json; charset=utf-8",
-            });
-          }
-          if (result.type === "atom") {
-            return c.text(result.atom, 200, {
-              "Content-Type": "application/atom+xml; charset=utf-8",
-            });
-          }
-          return c.json(result, 500);
-        } catch (error) {
-          console.error(`Route ${route.name} execution failed:`, error);
-          return c.json(
-            {
-              error: "Internal server error",
-              message: error instanceof Error ? error.message : String(error),
-            },
-            500,
-          );
-        }
+        return executeAndRespond(c, this.engine, {
+          route,
+          params: resolvedParams,
+          secrets: Object.keys(routeSecrets).length > 0 ? resolvedSecrets : undefined,
+          format,
+          feedUrl,
+          routeId,
+        });
       });
     }
 
