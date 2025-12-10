@@ -1,8 +1,8 @@
 import type { AnyRouteDefinition, Result } from "@anyfeed/platform";
 import type { Jsonify } from "type-fest";
+import type { Format } from "../transformer";
 import { deserialize } from "./cache";
 import { hashObject } from "./hash";
-import type { Format } from "./transformer";
 
 /**
  * Redis cache configuration for Executor
