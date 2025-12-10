@@ -39,6 +39,7 @@ export function registerInternalRoutes(ctx: InternalRoutesContext): void {
     const id = c.req.query("id");
     const paramsStr = c.req.query("params");
     const format = (c.req.query("format") as Format) || "atom";
+    const limitStr = c.req.query("limit");
 
     if (!id) {
       return c.json({ error: "Missing required parameter: id" }, 400);
@@ -60,6 +61,10 @@ export function registerInternalRoutes(ctx: InternalRoutesContext): void {
       }
     }
 
+    // Parse limit parameter
+    const limit = limitStr ? Number.parseInt(limitStr, 10) : undefined;
+    const validLimit = limit && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+
     const feedUrl = new URL(c.req.url).href;
 
     return executeAndRespond(c, engine, {
@@ -69,6 +74,7 @@ export function registerInternalRoutes(ctx: InternalRoutesContext): void {
       format,
       feedUrl,
       routeId: id,
+      limit: validLimit,
     });
   });
 

@@ -277,6 +277,11 @@ export class Server {
 
         const feedUrl = new URL(c.req.url).href;
 
+        // Parse _limit query parameter
+        const limitStr = c.req.query("_limit");
+        const limit = limitStr ? Number.parseInt(limitStr, 10) : undefined;
+        const validLimit = limit && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+
         return executeAndRespond(c, this.engine, {
           route,
           params: resolvedParams,
@@ -284,6 +289,7 @@ export class Server {
           format,
           feedUrl,
           routeId,
+          limit: validLimit,
         });
       });
     }
