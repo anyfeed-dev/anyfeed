@@ -25,6 +25,8 @@ export class Engine {
       format: Format;
       feedUrl: string;
       routeId: string;
+      /** Limit the number of items returned */
+      limit?: number;
     },
   ): Promise<ExecuteResult> {
     const result = await this.executor.execute(route, {
@@ -33,6 +35,11 @@ export class Engine {
       format: options.format,
       routeId: options.routeId,
     });
-    return this.transformer.format(result, options.format, { feedUrl: options.feedUrl });
+
+    // Apply limit if specified
+    const items = options.limit ? result.items.slice(0, options.limit) : result.items;
+    const limitedResult = { ...result, items };
+
+    return this.transformer.format(limitedResult, options.format, { feedUrl: options.feedUrl });
   }
 }

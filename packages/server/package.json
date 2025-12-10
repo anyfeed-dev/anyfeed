@@ -18,7 +18,8 @@
   "dependencies": {
     "@anyfeed/engine": "workspace:*",
     "@anyfeed/platform": "workspace:*",
-    "hono": "^4.0.0"
+    "hono": "^4.0.0",
+    "zod": "catalog:"
   },
   "private": true,
   "devDependencies": {

@@ -2,20 +2,36 @@
 
 ## 概述
 
-`GET /_/dynamic` API 允许通过 JSON 配置动态请求和处理 Feed 数据。相比于 `/_/request` API 只能请求单一 module，Dynamic API 支持更复杂的数据获取、筛选、转换和合并操作。
+`/_/dynamic` API 允许通过 JSON 配置动态请求和处理 Feed 数据。相比于 `/_/request` API 只能请求单一 module，Dynamic API 支持更复杂的数据获取、筛选、转换和合并操作。
 
 ## 请求格式
+
+支持 GET 和 POST 两种方式：
+
+### GET 请求
 
 ```
 GET /_/dynamic?request={JSON}&format={format}
 ```
 
-### 参数说明
-
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `request` | string (JSON) | 是 | URL 编码的 JSON 配置对象 |
 | `format` | string | 否 | 输出格式，可选 `atom` 或 `jsonfeed`，默认 `atom` |
+
+### POST 请求
+
+```
+POST /_/dynamic?format={format}
+Content-Type: application/json
+
+{request JSON}
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `format` | query string | 否 | 输出格式，可选 `atom` 或 `jsonfeed`，默认 `atom` |
+| body | JSON | 是 | Request JSON 配置对象 |
 
 ---
 
@@ -32,13 +48,10 @@ GET /_/dynamic?request={JSON}&format={format}
 
 ```typescript
 type DynamicRequest = {
-  /** 版本号，用于后续兼容性处理 */
-  version?: 1;
-  
   /** 数据源配置 */
   source: Source;
   
-  /** 可选：管道操作（筛选、转换等） */
+  /** 可选：管道操作（筛选、转换等）- Phase 2 */
   pipeline?: PipelineStep[];
   
   /** 可选：输出配置 */
@@ -64,6 +77,15 @@ type ModuleSource = {
   id: string;
   /** 传递给 module 的参数 */
   params?: Record<string, unknown>;
+};
+```
+
+### OutputConfig 类型定义
+
+```typescript
+type OutputConfig = {
+  /** 限制返回的条目数量 */
+  limit?: number;
 };
 ```
 
@@ -95,10 +117,32 @@ type ModuleSource = {
 }
 ```
 
-**完整请求 URL 示例**：
+**限制返回条目数**：
+
+```json
+{
+  "source": {
+    "type": "module",
+    "id": "hackernews-best"
+  },
+  "output": {
+    "limit": 10
+  }
+}
+```
+
+**GET 请求 URL 示例**：
 
 ```
 GET /_/dynamic?request=%7B%22source%22%3A%7B%22type%22%3A%22module%22%2C%22id%22%3A%22github-trending%22%7D%7D&format=jsonfeed
+```
+
+**POST 请求示例**：
+
+```bash
+curl -X POST '/_/dynamic?format=jsonfeed' \
+  -H 'Content-Type: application/json' \
+  -d '{"source":{"type":"module","id":"github-trending"},"output":{"limit":10}}'
 ```
 
 ---
@@ -246,21 +290,6 @@ type MergeStrategy = {
 };
 ```
 
-### 输出配置
-
-```typescript
-type OutputConfig = {
-  /** 覆盖 Feed 元信息 */
-  feed?: {
-    title?: string;
-    description?: string;
-    homePageUrl?: string;
-    icon?: string;
-    favicon?: string;
-  };
-};
-```
-
 ### 示例
 
 **合并多个 RSS 源**：
@@ -280,14 +309,8 @@ type OutputConfig = {
       "sortOrder": "desc"
     }
   },
-  "pipeline": [
-    { "type": "limit", "count": 50 }
-  ],
   "output": {
-    "feed": {
-      "title": "Tech News Aggregator",
-      "description": "Combined feed from HackerNews, Reddit and Lobsters"
-    }
+    "limit": 50
   }
 }
 ```
@@ -317,7 +340,6 @@ type OutputConfig = {
 ```typescript
 // ===== 主类型 =====
 type DynamicRequest = {
-  version?: 1;
   source: Source;
   pipeline?: PipelineStep[];
   output?: OutputConfig;
@@ -387,13 +409,7 @@ type LimitStep = {
 
 // ===== Output 类型 =====
 type OutputConfig = {
-  feed?: {
-    title?: string;
-    description?: string;
-    homePageUrl?: string;
-    icon?: string;
-    favicon?: string;
-  };
+  limit?: number;
 };
 ```
 
@@ -417,6 +433,7 @@ API 返回标准 JSON 错误响应：
 |-------------|----------|------|
 | 400 | `invalid_json` | JSON 解析失败 |
 | 400 | `invalid_schema` | JSON 结构不符合规范 |
+| 400 | `missing_request` | 缺少 request 参数 |
 | 404 | `module_not_found` | 指定的 module ID 不存在 |
 | 500 | `execution_error` | module 执行过程中出错 |
 
@@ -425,7 +442,7 @@ API 返回标准 JSON 错误响应：
 ## 实现路线图
 
 - [x] Phase 0: 设计文档
-- [ ] Phase 1: 单一 Module 请求（MVP）
+- [x] Phase 1: 单一 Module 请求（MVP）
 - [ ] Phase 2: 筛选与转换
 - [ ] Phase 3: 多源合并
 
@@ -436,10 +453,9 @@ API 返回标准 JSON 错误响应：
 | 功能 | `/_/request` | `/_/dynamic` |
 |------|--------------|--------------|
 | 请求单一 module | ✅ | ✅ |
+| 限制返回条目数 | ❌ | ✅ |
 | 筛选条目 | ❌ | ✅ (Phase 2) |
 | 转换字段 | ❌ | ✅ (Phase 2) |
 | 合并多个 module | ❌ | ✅ (Phase 3) |
-| 自定义 Feed 元信息 | ❌ | ✅ (Phase 3) |
 
 `/_/request` 适合简单的单一 module 调用，`/_/dynamic` 适合需要数据处理的复杂场景。
-

@@ -1,5 +1,6 @@
 import type { Engine, Format } from "@anyfeed/engine";
 import type { Context, Hono } from "hono";
+import { handleDynamicRequest } from "./dynamic-handler";
 import { executeAndRespond } from "./execute-handler";
 import type { RegisteredRouteInfo } from "./index";
 
@@ -69,5 +70,15 @@ export function registerInternalRoutes(ctx: InternalRoutesContext): void {
       feedUrl,
       routeId: id,
     });
+  });
+
+  // GET /_/dynamic - Dynamic request with query parameter
+  app.get("/_/dynamic", async (c: Context) => {
+    return handleDynamicRequest(c, { engine, getRegisteredRoutes });
+  });
+
+  // POST /_/dynamic - Dynamic request with JSON body
+  app.post("/_/dynamic", async (c: Context) => {
+    return handleDynamicRequest(c, { engine, getRegisteredRoutes });
   });
 }

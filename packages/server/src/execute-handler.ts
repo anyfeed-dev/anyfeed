@@ -9,13 +9,15 @@ export type ExecuteOptions = {
   format: Format;
   feedUrl: string;
   routeId: string;
+  /** Limit the number of items returned */
+  limit?: number;
 };
 
 /**
  * Execute a route and return the appropriate response
  */
 export async function executeAndRespond(c: Context, engine: Engine, options: ExecuteOptions): Promise<Response> {
-  const { route, params, secrets, format, feedUrl, routeId } = options;
+  const { route, params, secrets, format, feedUrl, routeId, limit } = options;
 
   try {
     const result = await engine.execute(route, {
@@ -24,6 +26,7 @@ export async function executeAndRespond(c: Context, engine: Engine, options: Exe
       format,
       feedUrl,
       routeId,
+      limit,
     });
 
     return formatResponse(c, result);
