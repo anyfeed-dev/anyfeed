@@ -15,6 +15,7 @@ export type RegisteredRouteInfo = {
   id: string;
   paths: string[];
   route: AnyRouteDefinition;
+  secrets?: Record<string, string>;
 };
 
 export type ServerOptions = {
@@ -175,6 +176,66 @@ export class Server {
         })),
       });
     });
+
+    this.app.get("/_/request", async (c) => {
+      const id = c.req.query("id");
+      const paramsStr = c.req.query("params");
+      const format = (c.req.query("format") as Format) || "atom";
+
+      if (!id) {
+        return c.json({ error: "Missing required parameter: id" }, 400);
+      }
+
+      // Find registered route by id
+      const registeredRoute = this.registeredRoutes.find((r) => r.id === id);
+      if (!registeredRoute) {
+        return c.json({ error: `Route with id "${id}" not found` }, 404);
+      }
+
+      // Parse params from JSON string
+      let params: Record<string, unknown> = {};
+      if (paramsStr) {
+        try {
+          params = JSON.parse(paramsStr);
+        } catch {
+          return c.json({ error: "Invalid JSON in params parameter" }, 400);
+        }
+      }
+
+      // Build feedUrl for the request
+      const feedUrl = new URL(c.req.url).href;
+
+      try {
+        const result = await this.engine.execute(registeredRoute.route, {
+          params,
+          secrets: registeredRoute.secrets,
+          format,
+          feedUrl,
+          routeId: id,
+        });
+
+        if (result.type === "jsonfeed") {
+          return c.text(JSON.stringify(result.jsonfeed), 200, {
+            "Content-Type": "application/feed+json; charset=utf-8",
+          });
+        }
+        if (result.type === "atom") {
+          return c.text(result.atom, 200, {
+            "Content-Type": "application/atom+xml; charset=utf-8",
+          });
+        }
+        return c.json(result, 500);
+      } catch (error) {
+        console.error(`Route ${registeredRoute.route.name} execution failed:`, error);
+        return c.json(
+          {
+            error: "Internal server error",
+            message: error instanceof Error ? error.message : String(error),
+          },
+          500,
+        );
+      }
+    });
   }
 
   /**
@@ -321,6 +382,7 @@ export class Server {
       id: routeId,
       paths,
       route,
+      secrets: options.secrets,
     });
     this.registeredRouteIds.add(routeId);
 
