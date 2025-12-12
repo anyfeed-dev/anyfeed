@@ -74,14 +74,6 @@ export default defineRoute({
         textParts.push(`⚠️ Pre-release`);
       }
 
-      // Author
-      if (release.author) {
-        contentParts.push(
-          `<p><strong>Author:</strong> <a href="${release.author.html_url}">${release.author.login}</a></p>`,
-        );
-        textParts.push(`Author: ${release.author.login}`);
-      }
-
       // Release body (description)
       if (release.body) {
         contentParts.push(`<hr/><div>${escapeHtml(release.body)}</div>`);
