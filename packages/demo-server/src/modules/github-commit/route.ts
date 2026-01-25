@@ -1,5 +1,5 @@
 import { defineRoute } from "@anyfeed/platform";
-import { ofetch, z } from "@anyfeed/utils";
+import { escapeHtml, ofetch, stripMarkdownLinks, z } from "@anyfeed/utils";
 
 export default defineRoute({
   name: "GitHub Commits",
@@ -83,7 +83,7 @@ export default defineRoute({
       const [firstLine, ...restLines] = message.split("\n");
       if (restLines.length > 0 && restLines.some((l) => l.trim())) {
         contentParts.push(`<hr/><pre>${escapeHtml(message)}</pre>`);
-        textParts.push(`\n${message}`);
+        textParts.push(`\n${stripMarkdownLinks(message)}`);
       }
 
       // Stats if available
@@ -119,15 +119,6 @@ export default defineRoute({
     };
   },
 });
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
 
 const RepoSchema = z.object({
   description: z.string().nullable(),

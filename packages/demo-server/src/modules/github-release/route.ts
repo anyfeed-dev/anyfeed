@@ -1,5 +1,5 @@
 import { defineRoute } from "@anyfeed/platform";
-import { ofetch, z } from "@anyfeed/utils";
+import { escapeHtml, ofetch, stripMarkdownLinks, z } from "@anyfeed/utils";
 
 export default defineRoute({
   name: "GitHub Releases",
@@ -76,14 +76,13 @@ export default defineRoute({
 
       // Release body (description)
       if (release.body) {
-        contentParts.push(`<hr/><div>${escapeHtml(release.body)}</div>`);
-        textParts.push(`\n${release.body}`);
+        contentParts.push(`<hr/><div>${escapeHtml(release.body, { newline: "br" })}</div>`);
+        textParts.push(`\n${stripMarkdownLinks(release.body)}`);
       }
 
       // Assets
       if (release.assets && release.assets.length > 0) {
         contentParts.push(`<hr/><p><strong>Assets (${release.assets.length}):</strong></p><ul>`);
-        textParts.push(`\nAssets (${release.assets.length}):`);
 
         for (const asset of release.assets) {
           const sizeStr = formatBytes(asset.size);
@@ -91,7 +90,6 @@ export default defineRoute({
           contentParts.push(
             `<li><a href="${asset.browser_download_url}">${asset.name}</a> (${sizeStr}, ${downloadCount} downloads)</li>`,
           );
-          textParts.push(`  - ${asset.name} (${sizeStr}, ${downloadCount} downloads)`);
         }
         contentParts.push("</ul>");
       }
@@ -124,16 +122,6 @@ export default defineRoute({
     };
   },
 });
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;")
-    .replace(/\n/g, "<br/>");
-}
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";

@@ -1,5 +1,5 @@
 import { defineRoute } from "@anyfeed/platform";
-import { ofetch, z } from "@anyfeed/utils";
+import { escapeHtml, ofetch, z } from "@anyfeed/utils";
 
 export default defineRoute({
   name: "GitHub Tags",
@@ -134,15 +134,6 @@ export default defineRoute({
     };
   },
 });
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
 
 const RepoSchema = z.object({
   description: z.string().nullable(),
