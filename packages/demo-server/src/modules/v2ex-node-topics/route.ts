@@ -61,7 +61,6 @@ export default defineRoute({
     return {
       feed: {
         title: `V2EX /${node} topics`,
-        description: response.message,
         homePageUrl: `https://www.v2ex.com/go/${encodeURIComponent(node)}`,
         _node: node,
         _success: response.success,
