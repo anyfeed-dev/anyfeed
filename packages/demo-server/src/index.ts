@@ -6,6 +6,7 @@ import githubCommitRoute from "./modules/github-commit/route";
 import githubReleaseRoute from "./modules/github-release/route";
 import githubTagRoute from "./modules/github-tag/route";
 import npmVersionRoute from "./modules/npm-version/route";
+import v2exNodeTopicsRoute from "./modules/v2ex-node-topics/route";
 
 const PORT = Number.parseInt(process.env.PORT ?? "3000", 10);
 
@@ -55,6 +56,11 @@ server
   .register(cargoVersionRoute, {
     id: "cargo-version",
     path: cargoVersionRoute.suggestRoutePath,
+  })
+  .register(v2exNodeTopicsRoute, {
+    id: "v2ex-node-topics",
+    path: v2exNodeTopicsRoute.suggestRoutePath,
+    ...(process.env.V2EX_TOKEN && { secrets: { token: process.env.V2EX_TOKEN } }),
   });
 
 server.start();
