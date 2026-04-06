@@ -38,38 +38,16 @@ export default defineRoute({
     );
 
     const items = response.result.map((topic) => {
-      const contentParts: string[] = [];
-      const textParts: string[] = [];
-
-      contentParts.push(`<p><strong>Replies:</strong> ${topic.replies.toLocaleString()}</p>`);
-      textParts.push(`Replies: ${topic.replies.toLocaleString()}`);
-
-      if (topic.last_reply_by) {
-        contentParts.push(`<p><strong>Last Reply By:</strong> ${escapeHtml(topic.last_reply_by)}</p>`);
-        textParts.push(`Last Reply By: ${topic.last_reply_by}`);
-      }
-
       const publishedAt = fromUnixTimestamp(topic.created);
-      contentParts.push(`<p><strong>Published:</strong> ${publishedAt.toLocaleString()}</p>`);
-      textParts.push(`Published: ${publishedAt.toLocaleString()}`);
-
-      if (topic.content_rendered) {
-        contentParts.push(`<hr/><div>${topic.content_rendered}</div>`);
-      } else if (topic.content) {
-        contentParts.push(`<hr/><div>${escapeHtml(topic.content, { newline: "br" })}</div>`);
-      }
-
-      if (topic.content) {
-        textParts.push("");
-        textParts.push(topic.content);
-      }
+      const contentText = topic.content || topic.title;
+      const contentHtml = topic.content_rendered || `<div>${escapeHtml(contentText, { newline: "br" })}</div>`;
 
       return {
         id: topic.id.toString(),
         title: topic.title,
         url: topic.url,
-        contentHtml: contentParts.join(""),
-        contentText: textParts.join("\n"),
+        contentHtml,
+        contentText,
         datePublished: publishedAt,
         dateModified: fromOptionalUnixTimestamp(topic.last_modified),
         _node: node,
