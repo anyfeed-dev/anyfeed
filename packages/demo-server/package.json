@@ -18,7 +18,9 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@anyfeed/server": "workspace:*"
+    "@anyfeed/platform": "workspace:*",
+    "@anyfeed/server": "workspace:*",
+    "@anyfeed/utils": "workspace:*"
   },
   "private": true,
   "devDependencies": {

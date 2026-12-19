@@ -33,7 +33,9 @@
       "name": "@anyfeed/demo-server",
       "version": "0.1.0",
       "dependencies": {
+        "@anyfeed/platform": "workspace:*",
         "@anyfeed/server": "workspace:*",
+        "@anyfeed/utils": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "latest",
@@ -46,6 +48,8 @@
       "name": "@anyfeed/engine",
       "version": "0.1.0",
       "dependencies": {
+        "@anyfeed/platform": "workspace:*",
+        "@anyfeed/types": "workspace:*",
         "@anyfeed/utils": "workspace:*",
         "xml-js": "^1.6.11",
       },
@@ -104,6 +108,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@anyfeed/types": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "latest",

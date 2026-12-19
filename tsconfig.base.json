@@ -21,6 +21,7 @@
       "@anyfeed/utils": ["packages/utils/src"],
       "@anyfeed/platform": ["packages/platform/src"],
       "@anyfeed/engine": ["packages/engine/src"],
+      "@anyfeed/server": ["packages/server/src"],
       "@anyfeed/cli": ["packages/cli/src"],
       "@anyfeed/demo-server": ["packages/demo-server/src"]
     }

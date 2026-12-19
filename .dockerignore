@@ -1,0 +1,12 @@
+**
+!package.json
+!bun.lock
+!bunfig.toml
+!tsconfig*.json
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/*/src/**/*.ts
+**/.env
+**/.env.*
+**/node_modules
+**/dist
