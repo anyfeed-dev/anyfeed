@@ -21,6 +21,23 @@ for local development. Both commands read a root `.env` when run from the reposi
 
 ## Run with Docker
 
+GitHub Actions publishes Linux amd64 and arm64 images to GHCR. Use `latest`
+for the most recent verified build of `master`, or replace it with
+`sha-<full-commit-sha>` to run a specific build. For a private package, sign
+in to `ghcr.io` with a GitHub account that has package read access first.
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/anyfeed-dev/anyfeed:latest
+```
+
+The **Publish container image** workflow runs on pushes to `master`. To publish
+a preview from another branch, run it manually or include `[publish-image]` in
+the tip commit message. Preview builds only publish the commit tag. The workflow
+pulls both architectures and checks health and module discovery before updating
+`latest`.
+
+### Build locally
+
 Build and load the Linux amd64 image into the local Docker engine. Omit both
 `--platform` flags to build and run for the host architecture.
 
