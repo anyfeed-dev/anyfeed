@@ -32,9 +32,9 @@ docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/anyfeed-dev/anyfeed:latest
 
 The **Publish container image** workflow runs on pushes to `master`. To publish
 a preview from another branch, run it manually or include `[publish-image]` in
-the tip commit message. Preview builds only publish the commit tag. The workflow
-pulls both architectures and checks health and module discovery before updating
-`latest`.
+the tip commit message. Preview builds only publish the commit tag. Each platform
+builds and runs on a native GitHub runner. The workflow publishes the combined
+image tags after both runners verify server health and module discovery.
 
 ### Build locally
 
