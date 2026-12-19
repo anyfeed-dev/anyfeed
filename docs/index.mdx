@@ -1,0 +1,32 @@
+---
+title: "Subscribe to a feed"
+description: "Find a source and get Atom or JSON Feed from a running Anyfeed server."
+---
+
+Open `/_/modules` on your server to see the registered sources, paths and parameters.
+Replace each path parameter with its value. For example, to follow releases of
+`is-number`, add `/npm/version/is-number.atom` on your server to your feed reader.
+
+## Choose an output format
+
+The default format is Atom. Use `.json` for JSON Feed and `_limit` to select
+the newest entries. These examples use the default Docker port.
+
+```sh
+curl -fsS http://localhost:8080/npm/version/is-number.atom
+curl -fsS 'http://localhost:8080/npm/version/@types/is-number.json?_limit=5'
+```
+
+## Request a module by ID
+
+Send the module ID and parameters to `/_/dynamic`. Use `format=jsonfeed`
+for JSON Feed or omit the query parameter for Atom.
+
+```sh
+curl -fsS 'http://localhost:8080/_/dynamic?format=jsonfeed' \
+  -H 'Content-Type: application/json' \
+  -d '{"source":{"type":"module","id":"npm-version","params":{"package":"is-number"}},"output":{"limit":2}}'
+```
+
+The response contains the two most recent releases. A missing module ID returns
+HTTP 400, while an unknown module ID returns HTTP 404.

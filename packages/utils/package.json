@@ -16,7 +16,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@anyfeed/types": "workspace:*"
+    "@anyfeed/types": "workspace:*",
+    "zod": "catalog:"
   },
   "private": true,
   "devDependencies": {

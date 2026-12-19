@@ -11,7 +11,7 @@
     "lint": "biome check",
     "lint:fix": "biome check --write",
     "format": "biome check --write",
-    "prepare": "lefthook install"
+    "prepare": "test ! -e .git || lefthook install"
   },
   "workspaces": {
     "packages": [

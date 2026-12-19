@@ -1,4 +1,7 @@
 # Node & Bun
+.env
+.env.*
+!.env.example
 node_modules/
 .pnp.cjs
 .pnp.loader.mjs
